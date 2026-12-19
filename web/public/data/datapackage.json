@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2026-12-18T23:43:35Z",
+  "created": "2026-12-19T05:10:50Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -475,7 +475,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 163745,
-      "hash": "sha256:0d9643c9c11455e5a9622872f1154f922b5737cc81ab6d8a9011de7c9ee0f5ad",
+      "hash": "sha256:7282309bc9a99070d720e6c432fc6e58bdaab9125a08114e508a7539e690670b",
       "title": "Índice de búsqueda de entidades",
       "description": "Estaciones, cursos, localidades, departamentos y represas con su nombre y dónde encuadrarlos en el mapa. Sirve para navegar, no para analizar: no contiene mediciones.",
       "sources": [
@@ -1032,8 +1032,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 132041,
-      "hash": "sha256:8b86e0f13b0001fbb289742e7b9f8872d75b95fc22084605706240700e0ca9d6",
+      "bytes": 130722,
+      "hash": "sha256:0cc97f0e355af9f6784b1d3238fa254cba1f10f5201fc49663eea6e61b252002",
       "title": "Estado hídrico consolidado",
       "description": "Últimas observaciones, pronóstico UTE, estimaciones visuales, frescura, QC y cobertura de activación.",
       "sources": [
@@ -1151,10 +1151,10 @@
           },
           {
             "name": "lluvia",
-            "type": "object",
-            "nullable": false,
+            "type": "any",
+            "nullable": true,
             "observed_types": [
-              "object"
+              "null"
             ]
           },
           {
@@ -1196,12 +1196,12 @@
       "qc_version": "1.0.0",
       "temporal": {
         "start": "1969-04-30T07:00:00Z",
-        "end": "2026-12-18T23:40:00Z",
+        "end": "2026-12-19T05:05:00Z",
         "scope": "fechas de medición publicadas, incluidas vencidas o rechazadas"
       },
       "usable_temporal": {
         "start": "2026-12-17T06:00:00Z",
-        "end": "2026-12-18T23:40:00Z",
+        "end": "2026-12-19T05:05:00Z",
         "scope": "mediciones aptas para derivados según QC al generar el snapshot"
       },
       "forecast_temporal": {
@@ -1654,8 +1654,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 62242,
-      "hash": "sha256:ed5f07f68eaee4f1d1f648a798b6df4f5e2d566a8705569f20cada3d6eb4721f",
+      "bytes": 62273,
+      "hash": "sha256:6fb24ff265ce335433b95a4d1e6b5b6b358c0f0e4a8161a5974fd4203ccdab3a",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -1720,8 +1720,8 @@
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-04T00:00:00Z",
-        "end": "2026-12-18T23:40:00Z"
+        "start": "2026-11-04T06:00:00Z",
+        "end": "2026-12-19T05:05:00Z"
       }
     },
     {
