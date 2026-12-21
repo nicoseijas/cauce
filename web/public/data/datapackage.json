@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2026-12-21T05:39:50Z",
+  "created": "2026-12-21T15:20:55Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -474,8 +474,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 163441,
-      "hash": "sha256:9452b627e297ed4457385b611eda67c95282268f95b90bc1080f09171304faf8",
+      "bytes": 162991,
+      "hash": "sha256:88e95c9059243412c3b433767a8c02fc70c61f8ad1bea28da6c3d209eb729e64",
       "title": "Índice de búsqueda de entidades",
       "description": "Estaciones, cursos, localidades, departamentos y represas con su nombre y dónde encuadrarlos en el mapa. Sirve para navegar, no para analizar: no contiene mediciones.",
       "sources": [
@@ -1032,8 +1032,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 127707,
-      "hash": "sha256:ad47051fd6a9858b3d0ad6a220cdfca86326845011297cc35cbfeea416638a24",
+      "bytes": 122782,
+      "hash": "sha256:38362ae1bfd8b327149d59ef64e23a0ce0ce23b9f080681ad43983cffaca219c",
       "title": "Estado hídrico consolidado",
       "description": "Últimas observaciones, pronóstico UTE, estimaciones visuales, frescura, QC y cobertura de activación.",
       "sources": [
@@ -1175,41 +1175,34 @@
           },
           {
             "name": "sohma",
-            "type": "object",
-            "nullable": false,
+            "type": "any",
+            "nullable": true,
             "observed_types": [
-              "object"
+              "null"
             ]
           },
           {
             "name": "ute_rio_negro",
-            "type": "object",
-            "nullable": false,
+            "type": "any",
+            "nullable": true,
             "observed_types": [
-              "object"
+              "null"
             ]
           }
         ]
       },
-      "record_count": 110,
+      "record_count": 107,
       "schema_version": 3,
       "qc_version": "1.0.0",
       "temporal": {
         "start": "1969-04-30T07:00:00Z",
-        "end": "2026-12-21T05:35:00Z",
+        "end": "2026-12-21T14:00:00Z",
         "scope": "fechas de medición publicadas, incluidas vencidas o rechazadas"
       },
       "usable_temporal": {
-        "start": "2026-12-19T06:00:00Z",
-        "end": "2026-12-21T05:35:00Z",
+        "start": "2026-12-19T18:00:00Z",
+        "end": "2026-12-21T14:00:00Z",
         "scope": "mediciones aptas para derivados según QC al generar el snapshot"
-      },
-      "forecast_temporal": {
-        "start": "2026-12-20T00:00:00Z",
-        "end": "2026-12-27T00:00:00Z",
-        "horizon_days": 7,
-        "probability": null,
-        "uncertainty": "no publicada por UTE"
       }
     },
     {
@@ -1654,8 +1647,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 62169,
-      "hash": "sha256:48bcaaa36454693b0f351882f52c3070590a5c17e7fa28fb2cdd05298f5925b7",
+      "bytes": 61674,
+      "hash": "sha256:edef9dfcaf10a41f182c1e5fa944a64eceb96fcb216c60856811a109949bdeb7",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -1720,8 +1713,8 @@
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-06T05:50:00Z",
-        "end": "2026-12-21T05:35:00Z"
+        "start": "2026-11-06T15:55:00Z",
+        "end": "2026-12-21T14:00:00Z"
       }
     },
     {
