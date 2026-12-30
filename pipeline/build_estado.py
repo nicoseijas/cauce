@@ -222,6 +222,15 @@ def leer_ute_rio_negro(ahora: datetime) -> dict | None:
     }
 
 
+def prevision_del_dia(dias: list[dict], ahora: datetime) -> tuple[int, dict] | None:
+    """Posición (desde 1) y previsión de la fecha local de `ahora`.
+
+    UTE no republica a primera hora: hasta entonces la tabla empieza ayer.
+    """
+    hoy = ahora.astimezone(INA_TZ).date().isoformat()
+    return next(((n, d) for n, d in enumerate(dias, 1) if d["fecha"] == hoy), None)
+
+
 ANA_URL = "https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos"
 # q_medio = DIS_AV_CMS del tramo HydroRIVERS más cercano (consistencia con la
 # escala de la red); area_km2 solo ordena prioridad entre estaciones del curso.
@@ -816,8 +825,10 @@ def main() -> None:
     # Palmar como pseudo-estación: el erogado previsto para hoy manda sobre el
     # bajo río Negro igual que Salto Grande sobre el río Uruguay. Es previsión
     # hidráulica de UTE, no medición: el nombre lo declara.
-    if ute and ute["dias"]:
-        erogado = ute["dias"][0].get("erogado_palmar")
+    prevision_hoy = prevision_del_dia(ute["dias"], ahora) if ute else None
+    if prevision_hoy:
+        numero_dia, dia = prevision_hoy
+        erogado = dia["erogado_palmar"]
         horas_ute = horas_desde(ute.get("actualizado"), ahora)
         if erogado is not None:
             factor = round(min(max(erogado / Q_MEDIO_PALMAR, FACTOR_CLAMP[0]),
@@ -838,8 +849,8 @@ def main() -> None:
                 "caudal": erogado,
                 "caudal_fecha": ute.get("actualizado"),
                 "caudal_horas": round(horas_ute, 1),
-                "valido_para": ute["dias"][0].get("fecha"),
-                "horizonte": "día 1 de una previsión a 7 días",
+                "valido_para": dia["fecha"],
+                "horizonte": f"día {numero_dia} de una previsión a 7 días",
                 "probabilidad": None,
                 "incertidumbre": "no publicada por UTE",
                 "factor": None,
@@ -866,9 +877,9 @@ def main() -> None:
                     "insumo_clasificacion": "pronosticado",
                     "oficial": True,
                     "fecha_insumo": ute.get("actualizado"),
-                    "valido_para": ute["dias"][0].get("fecha"),
+                    "valido_para": dia["fecha"],
                     "antiguedad_h": round(horas_ute, 1),
-                    "horizonte": "día 1 de una previsión a 7 días",
+                    "horizonte": f"día {numero_dia} de una previsión a 7 días",
                     "probabilidad": None,
                     "alcance": "curso completo por nombre",
                     "incertidumbre": "no publicada por UTE; escala visual",

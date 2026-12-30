@@ -1,5 +1,5 @@
 import maplibregl, { ExpressionSpecification, Map } from "maplibre-gl";
-import type { Estado } from "./estado";
+import { previsionDeHoy, type Estado } from "./estado";
 import { PALETA } from "./paleta";
 type ActivacionLocalidad = NonNullable<Estado["activacion"]>[string];
 
@@ -249,13 +249,13 @@ function llenarControlCalidad(estado?: Estado): void {
 function llenarPrevision(): void {
   const det = document.getElementById("creciente-prevision")!;
   if (!uteRioNegro?.dias?.length) return;
-  const hoy = uteRioNegro.dias[0];
+  const hoy = previsionDeHoy(uteRioNegro);
   document.getElementById("prevision-resumen")!.textContent = "Pronóstico del río Negro a 7 días (UTE)";
   const act = uteRioNegro.actualizado
     ? `act. ${uteRioNegro.actualizado.slice(8, 10)}/${uteRioNegro.actualizado.slice(5, 7)} (UTE)`
     : "UTE";
   const partes: string[] = [];
-  if (hoy.erogado_palmar) {
+  if (hoy?.erogado_palmar) {
     partes.push(
       `<div>Palmar: suelta prevista para hoy ` +
       `${hoy.erogado_palmar.toLocaleString("es-UY")} m³/s</div>`);

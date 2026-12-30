@@ -12,6 +12,7 @@ import {
   estadoVigente,
   estacionesComoGeoJSON,
   filasEstaciones,
+  previsionDeHoy,
   redondearHoras,
   CORTE_ANOMALIA,
   type Estado,
@@ -613,7 +614,7 @@ function popupRepresa(clave: string, estado: Estado | null): string {
     `<span class="q">${r.rio} · represa · ${r.operador}</span>`,
   ];
   const ute = estado?.ute_rio_negro;
-  const hoy = ute?.dias?.[0];
+  const hoy = ute ? previsionDeHoy(ute) : undefined;
   if (clave === "salto") {
     const est = estado?.estaciones.find((e) => e.id === -1);
     if (est?.caudal != null) {

@@ -168,6 +168,12 @@ export type UteRioNegro = {
   maximos: { lugar: string; nivel: number; fecha: string }[];
 };
 
+/** La tabla de UTE puede empezar ayer: el primer día no siempre es hoy. */
+export function previsionDeHoy(ute: UteRioNegro): UteRioNegro["dias"][number] | undefined {
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Montevideo" });
+  return ute.dias.find((d) => d.fecha === hoy);
+}
+
 export type SaltoGrande = {
   turbinado: number | null;
   vertido: number | null;

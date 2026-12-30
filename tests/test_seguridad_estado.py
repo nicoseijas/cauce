@@ -7,6 +7,7 @@ from pipeline.build_estado import (
     evaluar_activacion,
     horas_desde,
     parsear_fecha_salto,
+    prevision_del_dia,
     url_csv_mas_reciente,
 )
 
@@ -34,6 +35,14 @@ class SeguridadTemporalTest(unittest.TestCase):
             self.ahora,
         )
         self.assertEqual(detalle["dinagua_wfs"]["estado"], "vencida")
+
+    def test_prevision_usa_la_fecha_local_y_no_la_primera_fila(self) -> None:
+        dias = [{"fecha": "2026-12-29", "q": 4539}, {"fecha": "2026-12-30", "q": 4073}]
+        numero, dia = prevision_del_dia(dias, datetime(2026, 12, 30, 13, tzinfo=timezone.utc))
+        self.assertEqual((numero, dia["q"]), (2, 4073))
+        numero, dia = prevision_del_dia(dias, datetime(2026, 12, 30, 2, tzinfo=timezone.utc))
+        self.assertEqual((numero, dia["q"]), (1, 4539))
+        self.assertIsNone(prevision_del_dia(dias, datetime(2027, 1, 2, tzinfo=timezone.utc)))
 
 
 class CompuertaActivacionTest(unittest.TestCase):
