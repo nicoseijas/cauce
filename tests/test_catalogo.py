@@ -135,6 +135,31 @@ class JsonContractTests(unittest.TestCase):
         errors = sorted(validator.iter_errors(state), key=lambda error: list(error.path))
         self.assertEqual([], [f"{'/'.join(map(str, error.path))}: {error.message}" for error in errors])
 
+    def test_estado_admite_lluvia_inia_sin_inumet(self):
+        """`hasta` es la última hora de INUMET; es null si solo responde INIA."""
+        schema = load_json_strict(ROOT / "web/public/data/schema/estado-v3.schema.json")
+        state = load_json_strict(ROOT / "web/public/data/estado_actual.json")
+        state["lluvia"] = {
+            "hasta": None,
+            "estaciones": [
+                {
+                    "nombre": "INIA Las Brujas",
+                    "lat": -34.67,
+                    "lon": -56.34,
+                    "clasificacion": "observado",
+                    "oficial": True,
+                    "mm24": 0.2,
+                    "mm72": 1.0,
+                    "fecha": "2026-12-20",
+                    "fuente": "INIA",
+                }
+            ],
+        }
+
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        errors = sorted(validator.iter_errors(state), key=lambda error: list(error.path))
+        self.assertEqual([], [f"{'/'.join(map(str, error.path))}: {error.message}" for error in errors])
+
     def test_validacion_retrospectiva_valida_con_su_esquema(self):
         schema = load_json_strict(
             ROOT / "web/public/data/schema/validacion-activacion-v1.schema.json"

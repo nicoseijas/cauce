@@ -218,7 +218,10 @@
           ],
           "properties": {
             "hasta": {
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "estaciones": {
               "type": "array",
