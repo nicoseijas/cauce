@@ -16,15 +16,15 @@ import { avisosDeLluvia, localidadesActivas } from "./creciente";
 import { informeVigente, resumirInforme, type InformeSinae } from "./afectaciones";
 import { contarCursos, fechaLarga, type FactorDiario } from "./resumen-diario";
 
-function escapar(t: string): string {
+export function escapar(t: string): string {
   return t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-const num = (v: number, decimales: number) => v.toLocaleString("es-UY", {
+export const num = (v: number, decimales: number) => v.toLocaleString("es-UY", {
   minimumFractionDigits: decimales, maximumFractionDigits: decimales,
 });
 
-function enumerar(nombres: string[]): string {
+export function enumerar(nombres: string[]): string {
   if (nombres.length < 2) return nombres.join("");
   const ultimo = nombres[nombres.length - 1];
   return `${nombres.slice(0, -1).join(", ")} ${/^h?i/i.test(ultimo) ? "e" : "y"} ${ultimo}`;
@@ -89,7 +89,7 @@ export function pintarTitular(opts: {
   }
 }
 
-const ICONO = {
+export const ICONO = {
   alerta: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5.500 1h7L17 5.500v7L12.500 17h-7L1 12.500v-7z" fill="var(--bad)"/><path d="M9 4.500V10M9 12.600v.6" stroke="var(--bg)" stroke-width="2"/></svg>',
   aviso: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1l8.500 15.500H.5z" fill="var(--warn)"/><path d="M9 6.500v5M9 13.500v1" stroke="var(--bg)" stroke-width="2"/></svg>',
   personas: '<svg width="18" height="18" viewBox="0 0 18 18" fill="var(--bad)" aria-hidden="true"><circle cx="9" cy="5" r="3.500"/><path d="M2 17c0-4 3-7 7-7s7 3 7 7z"/></svg>',

@@ -24,6 +24,8 @@ import { setupBuscador, type Entidad } from "./buscador";
 import { montarPanelEstacion } from "./estacion";
 import { cargarInformes, pintarAfectaciones } from "./afectaciones";
 import { pintarQueMirar, pintarSello, pintarTitular } from "./resumen";
+import { pintarSecciones } from "./secciones";
+import { montarExplorador } from "./explorador";
 import { setupLineaTiempo } from "./linea-tiempo";
 import { pintarRanking } from "./ranking";
 import {
@@ -103,8 +105,8 @@ const map = new maplibregl.Map({
   hash: true,
   bounds: URUGUAY,
   fitBoundsOptions: { padding: MARGEN },
-  // En el teléfono el mapa va dentro de una página que se desplaza.
-  cooperativeGestures: ES_TACTIL_ANGOSTA,
+  // El mapa va dentro de una página que se desplaza: la rueda no debe quedar atrapada.
+  cooperativeGestures: true,
   locale: {
     "CooperativeGesturesHandler.WindowsHelpText": "Usá Ctrl + rueda para acercar el mapa",
     "CooperativeGesturesHandler.MacHelpText": "Usá ⌘ + rueda para acercar el mapa",
@@ -921,6 +923,36 @@ function setupPortada(opts: {
   });
 }
 
+async function areasDeCuenca(): Promise<Map<string, number>> {
+  try {
+    const res = await fetch(`${BASE}data/estaciones.geojson`);
+    if (!res.ok) return new Map();
+    const fc = (await res.json()) as {
+      features: { properties: { id: number; area_km2: number | null } }[];
+    };
+    return new Map(fc.features.flatMap(({ properties: p }) =>
+      p.area_km2 ? [[String(p.id), p.area_km2] as const] : []));
+  } catch {
+    return new Map();
+  }
+}
+
+async function montarPagina(estado: Estado, vigente: boolean): Promise<void> {
+  const [series, areas] = await Promise.all([cargarSeries(`${BASE}data/series.json`), areasDeCuenca()]);
+  if (vigente) pintarSecciones(estado, series);
+  if (!series) return;
+  for (const e of estado.ana?.estaciones ?? []) areas.set(String(e.id), e.area_km2);
+  montarExplorador({
+    filas: filasEstaciones(estado),
+    series,
+    areas,
+    alAbrirFicha: (slug) => {
+      irAEstacion(slug);
+      window.scrollTo({ top: 0 });
+    },
+  });
+}
+
 map.on("load", async () => {
   const [fc, estadoCargado, resumen, informes] = await Promise.all([
     fetch(`${BASE}data/red_uy.geojson`).then((r) => r.json()),
@@ -1081,6 +1113,7 @@ map.on("load", async () => {
   }
   if (estado) pintarQueMirar(estado, informes);
   pintarAfectaciones(informes);
+  if (estadoCargado) void montarPagina(estadoCargado, vigente);
   if (resumen) {
     const activarVista = setupVista(map, flow);
     // La vista de caudal usa el estado vigente: no existe para otros días.

@@ -186,6 +186,11 @@ las capas del botón «Capas» responden solo a su control. Los escenarios de
 inundación arrancan ocultos para que no se confundan con la situación actual, y
 sus 2,6 MB de manchas se descargan únicamente si alguien las pide.
 
+Debajo del mapa, `web/src/secciones.ts` describe el presente (puertos, lluvia,
+costa, previsión y calidad) y solo se monta con un estado vigente.
+`web/src/explorador.ts` muestra las series de 45 días aunque el estado haya
+vencido, y mide la antigüedad de cada lectura contra el reloj del lector.
+
 La página de estación (`web/src/estacion.ts`) se arma en el cliente desde
 `estado_actual.json`, `series.json` y `datapackage.json`. Ese último alimenta
 el bloque de procedencia: la ficha cita el mismo catálogo que se publica como

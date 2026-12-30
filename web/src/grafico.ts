@@ -15,6 +15,8 @@ export type OpcionesGrafico = {
   marcas?: Marca[];
   ancho?: number;
   alto?: number;
+  /** valores previstos por día: trazo punteado y lectura sin hora */
+  pronostico?: boolean;
 };
 
 /** Un hueco es un intervalo desproporcionado frente al ritmo de la propia
@@ -39,8 +41,10 @@ export function separarTramos(puntos: Punto[]): Punto[][] {
 }
 
 export function formatearValor(valor: number, unidad: string): string {
-  if (unidad === "m") return valor.toFixed(2);
-  return valor >= 100 ? Math.round(valor).toLocaleString("es-UY") : valor.toFixed(1);
+  const decimales = unidad === "m" ? 2 : valor >= 100 ? 0 : 1;
+  return valor.toLocaleString("es-UY", {
+    minimumFractionDigits: decimales, maximumFractionDigits: decimales,
+  });
 }
 
 const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -123,16 +127,17 @@ export function montarGrafico(contenedor: HTMLElement, opciones: OpcionesGrafico
 
   // Dos marcas próximas pisarían sus rótulos; se separan lo mínimo para leerse
   // sin mover las líneas, que sí deben quedar donde corresponde.
-  const SEPARACION_ROTULOS = 11;
+  const SEPARACION_ROTULOS = 15;
   let ultimoRotulo = -Infinity;
   for (const marca of [...marcas].sort((a, b) => b.valor - a.valor)) {
     const y = g.y(marca.valor);
-    const yRotulo = Math.max(y - 4, ultimoRotulo + SEPARACION_ROTULOS);
+    const minimo = ultimoRotulo + SEPARACION_ROTULOS;
+    const yRotulo = y - 4 >= minimo ? y - 4 : Math.max(y + 13, minimo);
     ultimoRotulo = yRotulo;
     partes.push(
       `<line class="marca ${marca.clase ?? ""}" x1="${g.izq}" y1="${y.toFixed(1)}" ` +
       `x2="${g.der}" y2="${y.toFixed(1)}"/>`,
-      `<text class="rotulo-marca ${marca.clase ?? ""}" x="${g.der}" ` +
+      `<text class="rotulo-marca ${marca.clase ?? ""}" x="${g.izq + 4}" ` +
       `y="${yRotulo.toFixed(1)}">${escapar(marca.rotulo)}</text>`,
     );
   }
@@ -175,9 +180,14 @@ export function montarGrafico(contenedor: HTMLElement, opciones: OpcionesGrafico
     `<circle class="cursor-punto" r="3.4" style="display:none"/>`,
   );
 
+  const [desde, hasta] = [puntos[0], puntos[puntos.length - 1]];
+  const descripcion =
+    `De ${formatearValor(desde[1], unidad)} a ${formatearValor(hasta[1], unidad)} ${unidad}, ` +
+    `entre el ${fechaCorta(desde[0])} y el ${fechaCorta(hasta[0])}`;
+
   contenedor.innerHTML =
-    `<svg class="grafico" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" ` +
-    `role="img" aria-label="Serie temporal de ${escapar(unidad)}">${partes.join("")}</svg>` +
+    `<svg class="grafico${opciones.pronostico ? " pronostico" : ""}" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" ` +
+    `role="img" aria-label="${escapar(descripcion)}">${partes.join("")}</svg>` +
     `<p class="lectura" aria-live="polite"></p>`;
 
   const svg = contenedor.querySelector("svg")!;
@@ -199,7 +209,8 @@ export function montarGrafico(contenedor: HTMLElement, opciones: OpcionesGrafico
     marcador.setAttribute("cx", String(g.x(t)));
     marcador.setAttribute("cy", String(g.y(v)));
     marcador.style.display = "";
-    lectura.textContent = `${formatearValor(v, unidad)} ${unidad} · ${fechaLarga(t)}`;
+    lectura.textContent = `${formatearValor(v, unidad)} ${unidad} · ${
+      opciones.pronostico ? `${fechaCorta(t)}, previsto` : fechaLarga(t)}`;
   };
 
   const ocultar = () => {
@@ -210,4 +221,21 @@ export function montarGrafico(contenedor: HTMLElement, opciones: OpcionesGrafico
 
   svg.addEventListener("pointermove", mostrar);
   svg.addEventListener("pointerleave", ocultar);
+}
+
+const montados = new WeakMap<Element, { ancho: number; opciones: OpcionesGrafico }>();
+const observador = new ResizeObserver((entradas) => {
+  for (const { target, contentRect } of entradas) {
+    const grafico = montados.get(target)!;
+    if (Math.abs(contentRect.width - grafico.ancho) < 1) continue;
+    grafico.ancho = contentRect.width;
+    montarGrafico(target as HTMLElement, grafico.opciones);
+  }
+});
+
+/** Como montarGrafico, pero se redibuja al cambiar el ancho del contenedor. */
+export function montarGraficoAdaptable(contenedor: HTMLElement, opciones: OpcionesGrafico): void {
+  montados.set(contenedor, { ancho: contenedor.clientWidth, opciones });
+  montarGrafico(contenedor, opciones);
+  observador.observe(contenedor);
 }

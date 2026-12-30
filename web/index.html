@@ -25,12 +25,20 @@
              placeholder="Buscar río, estación o localidad" />
       <div id="buscar-resultados" role="listbox" hidden></div>
     </div>
+    <nav id="navegacion" aria-label="Secciones">
+      <a href="#puertos" hidden>Alertas de nivel</a>
+      <a href="#lluvia" hidden>Lluvia y costa</a>
+      <a href="#prevision" hidden>Previsión</a>
+      <a href="#estaciones" hidden>Estaciones</a>
+      <a href="#calidad" hidden>Calidad</a>
+    </nav>
     <button type="button" class="accion" id="btn-tabla" style="display:none">Tabla de datos</button>
     <button type="button" class="accion" id="btn-acerca">Acerca de</button>
     <p id="sello"></p>
   </header>
 
-  <main id="consola">
+  <main>
+  <div id="consola">
     <div id="situacion">
       <div>
         <h2 id="titular">Cargando el estado de los ríos</h2>
@@ -156,7 +164,115 @@
         por río; el cálculo se acota entre 0,05× y 20×.</p>
       <ul id="ranking"></ul>
     </section>
+  </div>
+
+  <section id="puertos" class="banda" hidden>
+    <h2 id="puertos-titulo"></h2>
+    <p class="intro">Altura en puertos argentinos sobre el río Uruguay, comparada con los niveles
+      oficiales de alerta y evacuación de cada puerto. Son referencias de esas localidades: no se
+      trasladan a la orilla uruguaya. Cada escala tiene su propio cero.</p>
+    <div id="puertos-graficos" class="dos"></div>
+  </section>
+
+  <section id="lluvia" class="banda" hidden>
+    <div class="dos">
+      <div>
+        <h2 id="lluvia-titulo"></h2>
+        <p id="lluvia-intro" class="intro"></p>
+        <ul id="lluvia-barras"></ul>
+      </div>
+      <div id="costa">
+        <h2>En la costa manda el Río de la Plata</h2>
+        <p class="intro">El nivel costero responde sobre todo al viento y la marea. Por eso se
+          muestra aparte de las crecidas de los ríos.</p>
+        <div id="costa-graficos"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="prevision" class="banda" hidden>
+    <h2 id="prevision-titulo">Previsión de UTE para el río Negro</h2>
+    <p class="intro">Previsión oficial de UTE a 7 días. <span id="prevision-emision"></span> UTE no
+      publica probabilidad ni margen de error: estos valores no deben leerse como certeza.</p>
+    <div id="prevision-graficos" class="tres"></div>
+  </section>
+
+  <section id="estaciones" class="banda" hidden>
+    <h2>Explorar una estación</h2>
+    <p class="intro">Evolución de los últimos 45 días y sus estadísticas. Los niveles son relativos al
+      cero de cada escala y no se comparan entre estaciones.</p>
+    <div class="controles">
+      <select id="explorar-estacion" class="campo" aria-label="Estación"></select>
+      <div class="opciones" role="group" aria-label="Variable">
+        <button type="button" data-variable="nivel">Nivel</button>
+        <button type="button" data-variable="caudal">Caudal</button>
+      </div>
+      <button type="button" id="explorar-ficha" class="enlace">Abrir la ficha completa</button>
+    </div>
+    <div class="explorar">
+      <figure>
+        <div id="explorar-grafico" class="lienzo"></div>
+        <figcaption id="explorar-pie" class="mut peq"></figcaption>
+      </figure>
+      <dl id="explorar-datos" class="pares"></dl>
+    </div>
+    <div class="controles entre">
+      <h3 id="tabla-estaciones-titulo"></h3>
+      <input type="search" id="filtrar-estaciones" class="campo" placeholder="Filtrar por estación o río"
+             aria-label="Filtrar por estación o río" />
+    </div>
+    <div class="desplazable" role="region" aria-labelledby="tabla-estaciones-titulo" tabindex="0">
+      <table id="tabla-estaciones" aria-labelledby="tabla-estaciones-titulo">
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="orden-estado" class="solo-lector" role="status"></p>
+    <button type="button" id="ver-todas" class="campo"></button>
+    <p class="mut peq nota-tabla">El cambio es el promedio diario desde la última lectura anterior en al
+      menos 20 horas. Si hay un hueco en la serie, abarca todo ese período y puede ocultar subidas más
+      rápidas.</p>
+  </section>
+
+  <section id="calidad" class="banda" hidden>
+    <h2 id="calidad-titulo"></h2>
+    <p class="intro">Una lectura con más de 48 h no se usa para estimar el estado actual. Sigue visible
+      como antigua, nunca como actual.</p>
+    <div class="dos">
+      <div>
+        <h3>Estaciones con dato de nivel</h3>
+        <div id="calidad-nivel"></div>
+        <h3>Estaciones con dato de caudal</h3>
+        <div id="calidad-caudal"></div>
+        <h3>¿Puede Cauce avisar qué zona se inunda?</h3>
+        <p id="calidad-avisos" class="mut"></p>
+      </div>
+      <div>
+        <h3>Fuentes</h3>
+        <dl id="calidad-fuentes" class="pares"></dl>
+      </div>
+    </div>
+  </section>
   </main>
+
+  <footer class="banda">
+    <div class="dos">
+      <div>
+        <h3>No es un servicio de alertas</h3>
+        <p class="mut">Cauce es un proyecto abierto e independiente. Ante una emergencia, llamá al
+          <b>911</b>. Los avisos meteorológicos los emite
+          <a href="https://www.inumet.gub.uy/" target="_blank" rel="noopener">INUMET</a> y la respuesta la
+          coordina <a href="https://www.gub.uy/sistema-nacional-emergencias/" target="_blank" rel="noopener">SINAE</a>.</p>
+      </div>
+      <div>
+        <h3>Datos abiertos</h3>
+        <p class="mut"><a href="data/estado_actual.json">Estado actual</a>,
+          <a href="data/series.json">series de 45 días</a>,
+          <a href="data/datapackage.json">catálogo con procedencia</a> y
+          <a href="https://github.com/nicoseijas/cauce" target="_blank" rel="noopener">código</a>.</p>
+      </div>
+    </div>
+  </footer>
 
   <dialog id="acerca">
     <div id="acerca-cab">
