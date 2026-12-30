@@ -124,7 +124,7 @@ class TestIndicePublicado(unittest.TestCase):
 
     def test_cada_estacion_del_estado_esta_en_el_indice_con_su_slug(self):
         publicadas = list(self.estado["estaciones"])
-        for clave in ("ina", "ana", "sohma"):
+        for clave in ("ina", "ana", "sohma", "defesa_civil_rs"):
             publicadas.extend((self.estado.get(clave) or {}).get("estaciones", []))
         esperados = {e["slug"] for e in publicadas}
         indexados = {e["slug"] for e in self.entidades if e["tipo"] == "estacion"}

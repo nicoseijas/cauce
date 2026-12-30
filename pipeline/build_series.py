@@ -8,6 +8,7 @@ con { id: { nivel: [[epoch_s, v], ...], caudal: [...] } }.
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 from collections import defaultdict
@@ -18,6 +19,9 @@ from qc_hidrometria import QC_VERSION, TOLERANCIA_FUTURO_H
 
 RAIZ = Path(__file__).resolve().parent.parent
 HISTORICO = RAIZ / "data" / "historico"
+# Niveles horarios previos a la integración de la red: su API solo conserva los
+# últimos 3 meses, así que este archivo no se puede volver a descargar.
+ARCHIVO_DCRS = RAIZ / "data" / "referencia" / "niveles_defesa_civil_rs.csv"
 SALIDA = RAIZ / "web" / "public" / "data" / "series.json"
 
 VENTANA_DIAS = 45
@@ -81,6 +85,12 @@ def main() -> None:
             return
         puntos[t] = numero
 
+    with ARCHIVO_DCRS.open(encoding="utf-8", newline="") as f:
+        for fila in csv.DictReader(f):
+            # Cada 3 h alcanza para el gráfico y no agota MAX_PUNTOS.
+            if int(fila["fecha"][11:13]) % 3 == 0:
+                punto(fila["codigo"].lower(), "nivel", fila["fecha"], fila["nivel_m"])
+
     archivos = sorted(HISTORICO.rglob("*.json"))
     for archivo in archivos:
         try:
@@ -93,6 +103,8 @@ def main() -> None:
             punto(sid, "caudal", e.get("caudal_fecha"), e.get("caudal"), e.get("qc_caudal"))
         for e in (snap.get("ina") or {}).get("estaciones", []):
             punto(str(e.get("id")), "nivel", e.get("nivel_fecha"), e.get("nivel"), e.get("qc_nivel"))
+        for e in (snap.get("defesa_civil_rs") or {}).get("estaciones", []):
+            punto(e["id"], "nivel", e["nivel_fecha"], e["nivel"], e.get("qc_nivel"))
         for e in (snap.get("ana") or {}).get("estaciones", []):
             sid = str(e.get("id"))
             punto(sid, "nivel", e.get("fecha"), e.get("nivel"), e.get("qc_nivel"))

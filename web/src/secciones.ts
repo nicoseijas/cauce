@@ -169,6 +169,7 @@ const NOMBRE_FUENTE: Record<string, string> = {
   ute_rio_negro: "UTE, río Negro",
   ana: "ANA, Brasil",
   sohma: "SOHMA, costa",
+  defesa_civil_rs: "Defesa Civil RS, Brasil",
   caru: "CARU, río Uruguay",
 };
 

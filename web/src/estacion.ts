@@ -14,6 +14,7 @@ import {
   type Series,
 } from "./estado";
 import { formatearValor, montarGrafico, type Punto } from "./grafico";
+import { posicionEstacional, textoPercentil, type Percentiles } from "./percentiles";
 import { urlAbsoluta } from "./rutas";
 
 /** Clave de la estación en el catálogo de fuentes, según su organismo. */
@@ -22,6 +23,7 @@ const FUENTE_DE_ORGANISMO: Record<string, string> = {
   ina: "ina",
   ana: "ana",
   sohma: "sohma",
+  dcrs: "defesa_civil_rs",
   ctm: "salto_grande",
   ute: "ute",
 };
@@ -211,14 +213,26 @@ function bloqueCalidad(f: FilaEstacion, estado: Estado, puntos: number, ventana:
     escapar(estado.control_calidad?.metodo.limitacion ?? "") + `.</p>`);
 }
 
-function bloqueHistorico(puntos: number, ventana: number): string {
+function bloqueHistorico(f: FilaEstacion, percentiles: Percentiles | null): string {
+  const posicion = f.qc_caudal?.estado === "ok"
+    ? posicionEstacional(percentiles, f.id, f.caudal_fecha, f.caudal)
+    : null;
+  if (!posicion) {
+    return bloque("Contexto histórico",
+      `<p class="vacio">No se puede decir si el valor actual es habitual para la época del año: hace falta ` +
+      `un caudal vigente y al menos 20 años de registros diarios publicados.</p>`, "pendiente");
+  }
+  const { frase, anios, periodo, estimadosPct } = posicion;
   return bloque("Contexto histórico",
-    `<p class="vacio">Todavía no se puede decir si este valor es habitual para la época del año. ` +
-    `Cauce acumula ${puntos} ${puntos === 1 ? "observación" : "observaciones"} de esta estación, pero en una ` +
-    `ventana de ${ventana} días: para comparar un agosto con otros agostos hacen falta años, ` +
-    `no semanas.</p>` +
-    `<p class="aclara">Las mediciones históricas 2017–2019 de DINAGUA están identificadas ` +
-    `y verificadas, pero aún no publicadas como serie.</p>`, "pendiente");
+    `<p>Caudal ${frase}, para esta época del año.</p>` +
+    `<div class="datos">` +
+    dato("Percentil para la época", escapar(textoPercentil(posicion))) +
+    dato("Años comparados", String(anios), `entre ${periodo.join(" y ")}`) +
+    dato("Días con caudal estimado", `${estimadosPct.toLocaleString("es-UY")} %`, "según DINAGUA") +
+    `</div>` +
+    `<p class="aclara">Compara la última lectura con los caudales medios diarios de DINAGUA de 15 días ` +
+    `antes a 15 días después de esta fecha, en años anteriores. En cuencas chicas, una lectura puntual ` +
+    `puede superar la media de su día.</p>`);
 }
 
 function bloqueProcedencia(f: FilaEstacion, catalogo: Catalogo | null): string {
@@ -231,7 +245,7 @@ function bloqueProcedencia(f: FilaEstacion, catalogo: Catalogo | null): string {
   ];
   if (fuente?.access) filas.push(dato("Acceso", escapar(fuente.access)));
   filas.push(dato("Licencia", escapar(fuente?.license ?? "no declarada por la fuente")));
-  const vertical = catalogo?.spatial_conventions?.vertical_reference;
+  const vertical = f.referencia_vertical ?? catalogo?.spatial_conventions?.vertical_reference;
   return bloque("Procedencia",
     `<div class="datos">${filas.join("")}</div>` +
     (fuente?.url ? `<p><a href="${escapar(fuente.url)}" target="_blank" rel="noopener">` +
@@ -266,11 +280,12 @@ export type OpcionesPanel = {
   estado: Estado;
   series: Series | null;
   catalogo: Catalogo | null;
+  percentiles: Percentiles | null;
   alCerrar: () => void;
 };
 
 export function montarPanelEstacion(opciones: OpcionesPanel): void {
-  const { contenedor, fila, estado, series, catalogo, alCerrar } = opciones;
+  const { contenedor, fila, estado, series, catalogo, percentiles, alCerrar } = opciones;
   const serie = series?.estaciones[fila.id] ?? {};
   const nivel = (serie.nivel ?? []) as Punto[];
   const caudal = (serie.caudal ?? []) as Punto[];
@@ -303,7 +318,7 @@ export function montarPanelEstacion(opciones: OpcionesPanel): void {
       `Los tramos sin observaciones quedan en blanco: no se unen con una línea.</p>` +
       (total ? `<button type="button" class="descargar">Descargar CSV de la serie</button>` : "")) +
     bloqueUmbrales(fila) +
-    bloqueHistorico(total, ventana) +
+    bloqueHistorico(fila, percentiles) +
     bloqueCalidad(fila, estado, total, ventana) +
     bloqueProcedencia(fila, catalogo);
 

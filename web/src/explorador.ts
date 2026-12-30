@@ -4,6 +4,7 @@ import { textoFactor } from "./resumen-diario";
 import type { FilaEstacion, ResultadoQC, Series } from "./estado";
 import { cambioDiario, resumirSerie } from "./estadisticas";
 import { montarGraficoAdaptable, type Marca, type Punto } from "./grafico";
+import { posicionEstacional, textoPercentil, type Percentiles, type PosicionEstacional } from "./percentiles";
 import { escapar, num } from "./resumen";
 import { diaMes, diaMesHora } from "./secciones";
 
@@ -26,6 +27,7 @@ type Fila = {
   cambio: number | null;
   caudal: number | null;
   factor: number | null;
+  estacional: PosicionEstacional | null;
   horas: number;
 };
 
@@ -39,7 +41,9 @@ function horasDesde(iso: string | null, ahoraMs: number): number {
 
 /** La antigüedad se mide contra el reloj del lector: con un estado sin
  * actualizar, `nivel_horas` seguiría describiendo como reciente un dato viejo. */
-function filaVigente(f: FilaEstacion, series: Series, ahoraMs: number): Fila | null {
+function filaVigente(
+  f: FilaEstacion, series: Series, percentiles: Percentiles | null, ahoraMs: number,
+): Fila | null {
   const hNivel = f.qc_nivel?.estado === "ok" ? horasDesde(f.nivel_fecha, ahoraMs) : Infinity;
   const hCaudal = f.qc_caudal?.estado === "ok" ? horasDesde(f.caudal_fecha, ahoraMs) : Infinity;
   const horas = Math.min(hNivel, hCaudal);
@@ -53,6 +57,7 @@ function filaVigente(f: FilaEstacion, series: Series, ahoraMs: number): Fila | n
     cambio: nivelVigente && serie?.length ? cambioDiario(serie)?.porDia ?? null : null,
     caudal: caudalVigente ? f.caudal : null,
     factor: caudalVigente ? f.factor : null,
+    estacional: caudalVigente ? posicionEstacional(percentiles, f.id, f.caudal_fecha, f.caudal) : null,
     horas,
   };
 }
@@ -65,9 +70,10 @@ export function montarExplorador(opts: {
   series: Series;
   /** área de la cuenca de aporte, por id de estación */
   areas: Map<string, number>;
+  percentiles: Percentiles | null;
   alAbrirFicha: (slug: string) => void;
 }): void {
-  const { series, areas } = opts;
+  const { series, areas, percentiles } = opts;
   const estaciones = opts.filas
     .filter((f) => {
       const s = series.estaciones[f.id];
@@ -77,7 +83,7 @@ export function montarExplorador(opts: {
   if (!estaciones.length) return;
 
   const ahoraMs = Date.now();
-  const vigentes = estaciones.flatMap((f) => filaVigente(f, series, ahoraMs) ?? []);
+  const vigentes = estaciones.flatMap((f) => filaVigente(f, series, percentiles, ahoraMs) ?? []);
   const seccion = document.getElementById("estaciones")!;
   seccion.hidden = false;
   document.querySelector<HTMLElement>('#navegacion a[href="#estaciones"]')!.hidden = false;
@@ -94,6 +100,14 @@ export function montarExplorador(opts: {
   selector.innerHTML =
     grupo("Con lectura de las últimas 48 h", estaciones.filter((f) => conLectura.has(f.id))) +
     grupo("Sin lectura reciente", estaciones.filter((f) => !conLectura.has(f.id)));
+
+  const comparables = vigentes.flatMap((v) => v.estacional ?? []);
+  const muyAltas = comparables.filter((p) => p.desde >= 95).length;
+  if (comparables.length) {
+    seccion.querySelector("#estaciones-epoca")!.textContent =
+      `${muyAltas} de las ${comparables.length} estaciones comparables tienen un caudal más alto que el 95 % ` +
+      "de los registrados en esta época del año.";
+  }
 
   let elegida = estaciones[0];
   let variable: Variable = "nivel";
@@ -138,6 +152,12 @@ export function montarExplorador(opts: {
     if (!esNivel && elegida.factor != null) {
       datos.push(["Frente al caudal medio", textoFactor(elegida.factor)]);
     }
+    const estacional = esNivel ? null
+      : vigentes.find((v) => v.estacion.id === elegida.id)?.estacional;
+    if (estacional) {
+      datos.push(["Para esta época", estacional.frase],
+        ["Años comparados", `${estacional.anios}, entre ${estacional.periodo.join(" y ")}`]);
+    }
     const area = areas.get(elegida.id);
     if (area) {
       datos.push(["Área de cuenca", `${num(area, 0)} km²`]);
@@ -154,6 +174,7 @@ export function montarExplorador(opts: {
     seccion.querySelector("#explorar-pie")!.textContent =
       `${nombreConCurso(elegida)}. Fuente: ${elegida.fuente}. ` +
       `${elegida.clasificacion === "pronosticado" ? "Serie prevista, no observada." : "Dato observado."} ` +
+      (esNivel && elegida.referencia_vertical ? `Nivel con referencia ${elegida.referencia_vertical}. ` : "") +
       "Las franjas marcan períodos sin lecturas.";
   }
 
@@ -197,6 +218,11 @@ const COLUMNAS: { rotulo: string; valor: (f: Fila) => string | number | null; te
   },
   { rotulo: "Caudal (m³/s)", valor: (f) => f.caudal, texto: (f) => (f.caudal == null ? "–" : textoCaudal(f.caudal)) },
   { rotulo: "Frente a su media", valor: (f) => f.factor, texto: (f) => (f.factor == null ? "–" : textoFactor(f.factor)) },
+  {
+    rotulo: "Percentil para la época",
+    valor: (f) => (f.estacional ? f.estacional.desde + f.estacional.hasta : null),
+    texto: (f) => (f.estacional ? textoPercentil(f.estacional) : "–"),
+  },
   { rotulo: "Antigüedad (h)", valor: (f) => f.horas, texto: (f) => num(f.horas, 0) },
 ];
 const COLUMNA_CAMBIO = 3;

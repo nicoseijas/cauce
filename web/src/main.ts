@@ -27,6 +27,7 @@ import { cargarInformes, pintarAfectaciones } from "./afectaciones";
 import { pintarQueMirar, pintarSello, pintarTitular } from "./resumen";
 import { pintarSecciones } from "./secciones";
 import { montarExplorador } from "./explorador";
+import { cargarPercentiles } from "./percentiles";
 import { setupLineaTiempo } from "./linea-tiempo";
 import { pintarRanking } from "./ranking";
 import {
@@ -924,6 +925,8 @@ function setupPortada(opts: {
   });
 }
 
+const percentilesCaudal = cargarPercentiles(`${BASE}data/percentiles_caudal.json`);
+
 async function areasDeCuenca(): Promise<Map<string, number>> {
   try {
     const res = await fetch(`${BASE}data/estaciones.geojson`);
@@ -939,7 +942,11 @@ async function areasDeCuenca(): Promise<Map<string, number>> {
 }
 
 async function montarPagina(estado: Estado, vigente: boolean): Promise<void> {
-  const [series, areas] = await Promise.all([cargarSeries(`${BASE}data/series.json`), areasDeCuenca()]);
+  const [series, areas, percentiles] = await Promise.all([
+    cargarSeries(`${BASE}data/series.json`),
+    areasDeCuenca(),
+    percentilesCaudal,
+  ]);
   if (vigente) pintarSecciones(estado, series);
   if (!series) return;
   for (const e of estado.ana?.estaciones ?? []) areas.set(String(e.id), e.area_km2);
@@ -947,6 +954,7 @@ async function montarPagina(estado: Estado, vigente: boolean): Promise<void> {
     filas: filasEstaciones(estado),
     series,
     areas,
+    percentiles,
     alAbrirFicha: (slug) => {
       irAEstacion(slug);
       window.scrollTo({ top: 0 });
@@ -1042,8 +1050,8 @@ map.on("load", async () => {
       catalogo ??= fetch(`${BASE}data/datapackage.json`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
-      void Promise.all([cargarSeries(`${BASE}data/series.json`), catalogo])
-        .then(([series, cat]) => {
+      void Promise.all([cargarSeries(`${BASE}data/series.json`), catalogo, percentilesCaudal])
+        .then(([series, cat, percentiles]) => {
           if (slugAbierto !== fila.slug) return;
           panel.hidden = false;
           consola.classList.add("con-estacion");
@@ -1053,6 +1061,7 @@ map.on("load", async () => {
             estado: estadoCargado,
             series,
             catalogo: cat as never,
+            percentiles,
             alCerrar: () => enrutador.ir({ vista: "mapa" }),
           });
         });

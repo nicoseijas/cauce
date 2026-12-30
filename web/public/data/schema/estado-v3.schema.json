@@ -291,6 +291,9 @@
     },
     "sohma": {
       "$ref": "#/$defs/fuente_estaciones_nullable"
+    },
+    "defesa_civil_rs": {
+      "$ref": "#/$defs/fuente_estaciones_nullable"
     }
   },
   "$defs": {

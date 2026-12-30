@@ -37,6 +37,15 @@ valor", no una serie temporal. El pipeline debe filtrar por antigüedad.
 
 ## 2. SIH y telemetría DINAGUA — sin API pública — VERIFICADO
 
+- **Series históricas** (verificado el 2026-12-30):
+  `https://www.ambiente.gub.uy/SIH/paginas/sdh/consultaHDMCApublic.xhtml`.
+  Formulario JSF público, sin autenticación, con exportación a CSV de nivel y
+  caudal en escala horaria, diaria, mensual o anual. La mayoría de las
+  estaciones de caudal arranca en 1980 y cada valor trae índice de calidad y de
+  revisión. El campo `ID Estación` del WFS es el código de estación del
+  formulario. `pipeline/build_percentiles.py` lo usa a mano, una vez por año:
+  al no ser una API, no conviene que la actualización periódica dependa de él.
+
 - Visualizador SIH: `https://www.ambiente.gub.uy/SIH/paginas/visualizador/visualizador.xhtml`
   (JSF/PrimeFaces con sesión; semáforo de frescura <24 h / 24–48 h / >48 h;
   confirma que la red telemétrica transmite casi en tiempo real). Scrapearlo
@@ -102,7 +111,7 @@ valor", no una serie temporal. El pipeline debe filtrar por antigüedad.
   El buscador no hace stemming ("caudales" da 0; "niveles" y "DINAGUA" sí).
 - `ambiente-dinagua-mediciones-de-nivel-2017/2018/2019`: CSV de niveles,
   congelados desde 2022. **No hay datasets de caudal en CKAN**; los caudales
-  históricos viven en PDFs (Anuario Hidrológico 2021–2024 en gub.uy).
+  históricos se exportan desde el SIH (sección 2).
 - `pipeline/build_validacion_activacion.py` conserva para cada CSV la URL
   exacta, bytes y SHA-256. La hora no incluye zona horaria en los archivos y
   se publica como hora local *naive*, sin inventar una conversión. La unidad
@@ -126,6 +135,16 @@ valor", no una serie temporal. El pipeline debe filtrar por antigüedad.
   coordenadas son aproximadas porque la página fuente no las incluye. Son una
   señal costera/estuarina, separada de la inundación fluvial y del drenaje
   pluvial urbano.
+- **Defesa Civil RS (Brasil)** publica cada 5 minutos el nivel de 130
+  estaciones por una API GraphQL documentada en
+  `https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica`. Solo
+  acepta dos consultas de texto fijo; límites observados: 120 pedidos por
+  minuto y 15 por minuto para `historic`, que conserva 3 meses. El pipeline usa
+  Santa Vitória do Palmar (Laguna Merín) y Jaguarão (río Yaguarón). Los niveles
+  son altimétricos sobre el datum **Imbituba**: no se comparan con las escalas
+  uruguayas sin una transformación documentada. Las lecturas no homologadas se
+  descartan. `data/referencia/niveles_defesa_civil_rs.csv` guarda los niveles
+  horarios de octubre a diciembre de 2026, anteriores a la integración.
 
 ## 9. Geometría de la red hidrográfica
 
@@ -191,9 +210,9 @@ API. `pipeline/build_afectaciones.py` los lee desde el listado de publicaciones.
 
 1. **No existe API pública de caudales en tiempo real de Uruguay.** Lo más
    cercano es el "último valor" del WFS de DINAGUA.
-2. **No hay series temporales de caudal descargables** (solo niveles CKAN
-   2017–2019 y PDFs de anuarios). Consecuencia: el proyecto debe persistir
-   sus propios snapshots desde el día uno.
+2. **Las series de caudal no tienen API**: se exportan desde el formulario del
+   SIH (sección 2). El proyecto persiste sus propios snapshots para la ventana
+   reciente.
 3. **UTE no ofrece una API de observaciones operativas en vivo de sus
    represas** (Bonete, Baygorria, Palmar). Sí publica una previsión web a 7
    días, sin probabilidad ni incertidumbre; como respaldo quedan informes PDF
@@ -203,3 +222,9 @@ API. `pipeline/build_afectaciones.py` los lee desde el listado de publicaciones.
 5. No hay una fuente abierta única de CARP/Río de la Plata. SOHMA aporta
    mareógrafos en vivo e INA alturas argentinas, con referencias verticales y
    coberturas distintas que no deben fusionarse como si fueran equivalentes.
+6. **Arroyos de Maldonado y Rocha sin lecturas vigentes** (2026-12-30). Varias
+   estaciones de DINAGUA dejaron de reportar: arroyo Maldonado (abril de 2024),
+   San Carlos (agosto de 2024), laguna de Castillos (diciembre de 2024), Paso
+   Averías (julio de 2025) y arroyo Rocha (octubre de 2026). Una revisión parcial
+   de las intendencias de la zona no encontró redes de nivel propias publicadas;
+   Treinta y Tres informa la altura del Olimar en comunicados, solo en crecidas.

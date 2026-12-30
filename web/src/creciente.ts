@@ -171,6 +171,7 @@ function resumenActivacion(): string {
 const NOMBRES_FUENTE: Record<string, string> = {
   dinagua_wfs: "DINAGUA", salto_grande: "Salto Grande", inumet_lluvia: "INUMET",
   inia_lluvia: "INIA", ina: "INA", ute_rio_negro: "UTE", ana: "ANA", sohma: "SOHMA",
+  defesa_civil_rs: "Defesa Civil RS",
 };
 
 function fechaCorta(valor: string | null): string {

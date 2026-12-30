@@ -4,7 +4,7 @@ Mapa web interactivo de la red hídrica uruguaya donde cada río se dibuja con
 ancho, color y animación proporcionales a su caudal, al estilo de
 [River Flow Map USA](https://norway-charts.netlify.app/river_flow_map_usa/).
 Incluye datos en vivo de 8 fuentes (DINAGUA, INUMET, INIA, Salto Grande, UTE,
-INA Argentina, ANA Brasil, SOHMA), modo creciente con manchas oficiales de
+INA Argentina, ANA y Defesa Civil RS de Brasil, SOHMA), modo creciente con manchas oficiales de
 inundación, una compuerta de activación por nivel actualmente deshabilitada, y
 previsión a 7 días en la cuenca del río Negro.
 
@@ -58,6 +58,7 @@ python -m venv .venv && .venv/Scripts/pip install -r requirements.lock
 .venv/Scripts/python pipeline/descargar_capas.py   # capas WFS DINAGUA -> data/raw/
 .venv/Scripts/python pipeline/build_red.py         # red recortada -> data/processed/
 .venv/Scripts/python pipeline/build_climatologia.py  # caudal medio DINAGUA por tramo
+.venv/Scripts/python pipeline/build_percentiles.py   # percentiles estacionales de caudal (anual)
 .venv/Scripts/python pipeline/build_estaciones.py  # mapping estación<->tramo
 .venv/Scripts/python pipeline/verificar_join.py    # chequeo estación<->tramo
 
@@ -251,6 +252,7 @@ atribución:
 | INIA (GRAS) | Precipitación diaria (09 a 09 h) | odc-uy |
 | UTE | Previsión de niveles y erogados del río Negro | pública, sin licencia declarada |
 | SOHMA (Armada Nacional) | Mareógrafos del Río de la Plata | pública, sin licencia declarada |
+| Defesa Civil RS (Brasil) | Nivel de la Laguna Merín y del río Yaguarón, datum Imbituba | API pública, sin licencia declarada |
 | INA / Prefectura Naval (Argentina) | Alturas/caudales río Uruguay | pública, sin licencia declarada |
 | ANA (Brasil) | Niveles, caudales y lluvia en cuencas compartidas | pública, sin licencia declarada |
 | Salto Grande (CTM) | Datos operativos de la represa | sin licencia declarada |

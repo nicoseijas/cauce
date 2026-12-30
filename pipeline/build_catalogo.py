@@ -256,7 +256,7 @@ def _iso_utc(value: datetime) -> str:
 
 def _state_station_count(data: dict[str, Any]) -> int:
     total = len(data.get("estaciones", []))
-    for key in ("ina", "ana", "sohma"):
+    for key in ("ina", "ana", "sohma", "defesa_civil_rs"):
         section = data.get(key)
         if isinstance(section, dict) and isinstance(section.get("estaciones"), list):
             total += len(section["estaciones"])
@@ -265,7 +265,7 @@ def _state_station_count(data: dict[str, Any]) -> int:
 
 def _state_stations(data: dict[str, Any]) -> list[dict[str, Any]]:
     stations: list[Any] = list(data.get("estaciones", []))
-    for key in ("ina", "ana", "sohma"):
+    for key in ("ina", "ana", "sohma", "defesa_civil_rs"):
         section = data.get(key)
         if isinstance(section, dict) and isinstance(section.get("estaciones"), list):
             stations.extend(section["estaciones"])

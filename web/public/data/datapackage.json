@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2026-12-30T13:57:46Z",
+  "created": "2026-12-30T14:42:00Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -55,6 +55,17 @@
       "license": "Código MIT; datos sujetos a las licencias de sus fuentes"
     },
     {
+      "id": "defesa_civil_rs",
+      "title": "Rede Hidrometeorológica",
+      "authority": "Defesa Civil do Estado do Rio Grande do Sul — Casa Militar, Brasil",
+      "url": "https://redehidrometeorologica.defesacivil.rs.gov.br/Mapa",
+      "documentation": "https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica",
+      "license": "API pública documentada, sin licencia de redistribución declarada; citar la fuente",
+      "access": "GraphQL sin autenticación, con dos consultas fijas",
+      "temporal_resolution": "5 minutos",
+      "notes": "Niveles altimétricos en metros sobre el datum Imbituba. La API conserva solo los últimos 3 meses."
+    },
+    {
       "id": "dinagua_climatologia",
       "title": "Regionalización de estadísticas de caudales",
       "authority": "DINAGUA, Ministerio de Ambiente, Uruguay",
@@ -71,6 +82,16 @@
       "license": "Licencia de Datos Abiertos de Uruguay (odc-uy)",
       "temporal_coverage": "2017-2019",
       "notes": "El informe de validación conserva URL, tamaño y SHA-256 de cada CSV anual; las horas de las series no publican zona horaria."
+    },
+    {
+      "id": "dinagua_sih",
+      "title": "Consulta de series históricas (SIH)",
+      "authority": "DINAGUA, Ministerio de Ambiente, Uruguay",
+      "url": "https://www.ambiente.gub.uy/SIH/paginas/sdh/consultaHDMCApublic.xhtml",
+      "license": "No declarada en la página; citar la fuente",
+      "access": "Formulario web público con exportación a CSV, sin autenticación ni API",
+      "temporal_coverage": "desde 1980 en la mayoría de las estaciones",
+      "notes": "DINAGUA publica cada valor con índice de calidad y de revisión, y advierte que no responde por el uso que se dé a los datos."
     },
     {
       "id": "dinagua_wfs",
@@ -1129,6 +1150,7 @@
         "ana",
         "caru",
         "sohma",
+        "defesa_civil_rs",
         "cauce"
       ],
       "pipeline": "pipeline/build_estado.py",
@@ -1140,7 +1162,7 @@
       ],
       "update_frequency": "cada 2 horas",
       "horizontal_crs": "OGC:CRS84 para coordenadas de estaciones",
-      "vertical_reference": "Mixta: ceros locales de cada estación; SOHMA y campos DINAGUA indican Ex Wharton/Wharton donde corresponde. Nunca comparar metros entre estaciones sin transformación documentada.",
+      "vertical_reference": "Mixta: ceros locales de cada estación; SOHMA y campos DINAGUA indican Ex Wharton/Wharton donde corresponde. La red de Defesa Civil RS usa el datum Imbituba. Nunca comparar metros entre estaciones sin transformación documentada.",
       "json_schema": "schema/estado-v3.schema.json",
       "limitations": [
         "Estado global vencido después de 6 h.",
@@ -1527,6 +1549,118 @@
       }
     },
     {
+      "name": "percentiles-caudal",
+      "path": "percentiles_caudal.json",
+      "profile": "data-resource",
+      "format": "json",
+      "mediatype": "application/json",
+      "bytes": 205172,
+      "hash": "sha256:04d24f9d54dd54c4a28bb06eaadc7a22200719e632f71c1172b80e33e074f79c",
+      "title": "Percentiles estacionales de caudal diario",
+      "description": "Para cada estación de DINAGUA con al menos 20 años útiles, percentiles 5 a 95 del caudal medio diario en ventanas de 31 días centradas cada 10 días del año.",
+      "sources": [
+        "dinagua_sih"
+      ],
+      "pipeline": "pipeline/build_percentiles.py",
+      "classification": [
+        "derivado"
+      ],
+      "update_frequency": "manual, una vez por año",
+      "temporal_resolution": "tramos de 10 días; años completos desde 1980",
+      "vertical_reference": "No aplica; caudales en m³/s.",
+      "limitations": [
+        "Compara caudales medios diarios: una lectura instantánea puede superar la media de su día, sobre todo en cuencas chicas.",
+        "Los días sucesivos no son independientes; la resolución depende de la cantidad de años, y por eso no se publican percentiles más extremos que 5 y 95.",
+        "Incluye caudales estimados por DINAGUA y series incompletas; excluye los marcados como dudosos o afectados por remanso.",
+        "Supone un régimen estacionario: no corrige cambios de uso del suelo, extracciones ni curvas de aforo."
+      ],
+      "schema": {
+        "fields": [
+          {
+            "name": "anios_minimos",
+            "type": "integer",
+            "nullable": false,
+            "observed_types": [
+              "integer"
+            ]
+          },
+          {
+            "name": "calidad_excluida",
+            "type": "array",
+            "nullable": false,
+            "observed_types": [
+              "array"
+            ]
+          },
+          {
+            "name": "clasificacion",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "estaciones",
+            "type": "object",
+            "nullable": false,
+            "observed_types": [
+              "object"
+            ]
+          },
+          {
+            "name": "generado",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "paso_dias",
+            "type": "integer",
+            "nullable": false,
+            "observed_types": [
+              "integer"
+            ]
+          },
+          {
+            "name": "percentiles",
+            "type": "array",
+            "nullable": false,
+            "observed_types": [
+              "array"
+            ]
+          },
+          {
+            "name": "periodo",
+            "type": "array",
+            "nullable": false,
+            "observed_types": [
+              "array"
+            ]
+          },
+          {
+            "name": "semiventana_dias",
+            "type": "integer",
+            "nullable": false,
+            "observed_types": [
+              "integer"
+            ]
+          },
+          {
+            "name": "variable",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          }
+        ]
+      },
+      "record_count": 10
+    },
+    {
       "name": "red-nombres",
       "path": "red_nombres.geojson",
       "profile": "data-resource",
@@ -1834,8 +1968,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 48754,
-      "hash": "sha256:2f7c382d663bd1b0bf0f7312be699c2f144ff75c5f062dc098d5512e1bc10860",
+      "bytes": 61687,
+      "hash": "sha256:1676a15bb9db798a548e775a9bd3d9d3203639044a7f40404500b90eff44e681",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -1845,6 +1979,7 @@
         "ina",
         "ana",
         "sohma",
+        "defesa_civil_rs",
         "ute"
       ],
       "pipeline": "pipeline/build_series.py",
@@ -1896,11 +2031,11 @@
           }
         ]
       },
-      "record_count": 54,
+      "record_count": 56,
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-15T16:00:00Z",
+        "start": "2026-11-15T15:00:00Z",
         "end": "2026-12-30T13:50:00Z"
       }
     },

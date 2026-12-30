@@ -19,7 +19,7 @@ from typing import Any, Iterable
 # Ante nombres iguales, el primero de la lista conserva el slug limpio y los
 # demás lo llevan sufijado. Las estaciones nacionales van primero porque son
 # las que el público busca por nombre.
-PRIORIDAD_ORGANISMOS = ("dinagua", "ctm", "ute", "ina", "ana", "sohma")
+PRIORIDAD_ORGANISMOS = ("dinagua", "ctm", "ute", "ina", "ana", "sohma", "dcrs")
 
 # Los ids negativos son centinelas del pipeline, no identificadores de origen.
 IDS_SENTINELA = {-1: ("ctm", "salto-grande"), -2: ("ute", "palmar-previsto")}

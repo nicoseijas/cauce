@@ -201,6 +201,7 @@
     <h2>Explorar una estación</h2>
     <p class="intro">Evolución de los últimos 45 días y sus estadísticas. Los niveles son relativos al
       cero de cada escala y no se comparan entre estaciones.</p>
+    <p id="estaciones-epoca" class="intro"></p>
     <div class="controles">
       <select id="explorar-estacion" class="campo" aria-label="Estación"></select>
       <div class="opciones" role="group" aria-label="Variable">
@@ -231,7 +232,9 @@
     <button type="button" id="ver-todas" class="campo"></button>
     <p class="mut peq nota-tabla">El cambio es el promedio diario desde la última lectura anterior en al
       menos 20 horas. Si hay un hueco en la serie, abarca todo ese período y puede ocultar subidas más
-      rápidas.</p>
+      rápidas. El percentil compara la última lectura con los caudales medios diarios de DINAGUA de 15 días
+      antes a 15 días después de esta fecha, en años anteriores; «&gt; 95» es muy alto y «&lt; 5», muy bajo. Solo se calcula con 20 años o más de
+      registros. En cuencas chicas, una lectura puntual puede superar la media de su día.</p>
   </section>
 
   <section id="calidad" class="banda" hidden>

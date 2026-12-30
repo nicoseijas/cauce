@@ -14,6 +14,8 @@ Fuentes (cada una tolera fallos de forma independiente):
   (Cuareim/Quaraí y Yaguarón/Jaguarão).
 - SOHMA (Armada) meteo.armada.mil.uy: mareógrafos de Punta Lobos (bahía de
   Montevideo) y La Paloma, cada 5 min, cero local Ex Wharton.
+- Defesa Civil RS (Brasil): nivel de la Laguna Merín y del río Yaguarón cada
+  5 min, altimétrico sobre el datum Imbituba.
 """
 
 import csv
@@ -307,6 +309,68 @@ def leer_ana(ahora: datetime) -> dict | None:
     return {"estaciones": estaciones} if estaciones else None
 
 
+DCRS_URL = "https://redehidrometeorologica.defesacivil.rs.gov.br/graphql"
+# La API rechaza cualquier consulta que no coincida campo por campo con la de su
+# guía: https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica
+DCRS_CONSULTA = Path(__file__).parent / "consultas" / "defesa_civil_rs_tags_data.graphql"
+ESTACIONES_DCRS = {
+    "DCRS-00049": ("Santa Vitória do Palmar — Laguna Merín", "Laguna Merín"),
+    "DCRS-00115": ("Jaguarão — río Yaguarón", "Río Yaguarón"),
+}
+
+
+def leer_estaciones_dcrs(respuesta: dict, ahora: datetime) -> list[dict]:
+    """Lecturas homologadas de las estaciones elegidas, en metros sobre Imbituba."""
+    estaciones = []
+    for e in respuesta["data"]["tags_data"]["qualle_meteorologia"]:
+        if e["codigo"] not in ESTACIONES_DCRS:
+            continue
+        nombre, curso = ESTACIONES_DCRS[e["codigo"]]
+        rio = (e.get("data") or {}).get("rio") or {}
+        nivel = (rio.get("rio_nivel") or {}).get("value")
+        homologado = (((rio.get("homologacao") or {}).get("relacao") or {})
+                      .get("valido") or {}).get("value")
+        if nivel is None or homologado is not True:
+            log.warning("Defesa Civil RS %s sin nivel homologado", nombre)
+            continue
+        fecha = datetime.fromisoformat(e["timestamp"]).replace(tzinfo=INA_TZ)
+        estaciones.append({
+            "id": e["codigo"].lower(),
+            "nombre": nombre,
+            "curso": curso,
+            "clasificacion": "observado",
+            "oficial": True,
+            "fuente": "Defesa Civil RS (Brasil)",
+            "referencia_vertical": "altimétrica, datum Imbituba (Brasil)",
+            "lat": round(e["position"]["latitude"], 5),
+            "lon": round(e["position"]["longitude"], 5),
+            "nivel": nivel,
+            "nivel_fecha": fecha.isoformat(timespec="minutes"),
+            "nivel_horas": round((ahora - fecha).total_seconds() / 3600, 1),
+            "caudal": None,
+            "caudal_fecha": None,
+            "caudal_horas": None,
+        })
+    return estaciones
+
+
+def leer_defesa_civil_rs(ahora: datetime) -> dict | None:
+    import requests
+
+    try:
+        r = requests.post(DCRS_URL, timeout=60, json={
+            "operationName": "Tags_data",
+            "variables": {},
+            "query": DCRS_CONSULTA.read_text(encoding="utf-8"),
+        })
+        r.raise_for_status()
+        estaciones = leer_estaciones_dcrs(r.json(), ahora)
+    except (requests.RequestException, KeyError, TypeError, ValueError) as exc:
+        log.warning("Defesa Civil RS inaccesible: %r", exc)
+        return None
+    return {"estaciones": estaciones} if estaciones else None
+
+
 def leer_ina(ahora: datetime) -> dict | None:
     import requests
 
@@ -377,6 +441,7 @@ FRESCURA_POR_FUENTE_H = {
     "ute_rio_negro": 48,
     "ana": 48,
     "sohma": 24,
+    "defesa_civil_rs": 24,
 }
 
 
@@ -493,7 +558,7 @@ def evaluar_activacion(
 def indexar_estaciones_previas(estado: dict) -> dict[str, dict]:
     """Indexa estaciones propias y externas del último estado conocido."""
     estaciones = list(estado.get("estaciones") or [])
-    for clave in ("ina", "ana", "sohma"):
+    for clave in ("ina", "ana", "sohma", "defesa_civil_rs"):
         estaciones.extend((estado.get(clave) or {}).get("estaciones") or [])
     return {
         str(e.get("id")): e for e in estaciones
@@ -705,11 +770,12 @@ def main() -> None:
     ute = leer_ute_rio_negro(ahora)
     ana = leer_ana(ahora)
     sohma = leer_sohma(ahora)
+    dcrs = leer_defesa_civil_rs(ahora)
 
     # Las fuentes externas usan nombres históricos distintos; se agregan
     # alias normalizados para que el QC y los consumidores científicos puedan
     # tratarlas con el mismo contrato que las estaciones DINAGUA.
-    for e in (ina or {}).get("estaciones", []):
+    for e in (ina or {}).get("estaciones", []) + (dcrs or {}).get("estaciones", []):
         aplicar_qc_estacion(e, previas_estacion.get(str(e["id"])), ahora)
     for e in (ana or {}).get("estaciones", []):
         e["nivel_fecha"] = e.get("fecha")
@@ -733,6 +799,7 @@ def main() -> None:
         "ute_rio_negro": bool(ute),
         "ana": bool(ana),
         "sohma": bool(sohma),
+        "defesa_civil_rs": bool(dcrs),
         "caru": None,
     }
     observaciones = {
@@ -750,6 +817,8 @@ def main() -> None:
             (e.get("fecha") for e in (ana or {}).get("estaciones", [])), ahora),
         "sohma": fecha_mas_reciente(
             (e.get("fecha") for e in (sohma or {}).get("estaciones", [])), ahora),
+        "defesa_civil_rs": fecha_mas_reciente(
+            (e["nivel_fecha"] for e in (dcrs or {}).get("estaciones", [])), ahora),
         "caru": None,
     }
     fuentes_detalle = construir_fuentes_detalle(
@@ -918,7 +987,7 @@ def main() -> None:
     cobertura_activacion["fuente_disponible"] = fuentes.get("dinagua_wfs") == "ok"
 
     todas_estaciones = list(estaciones)
-    for fuente in (ina, ana, sohma):
+    for fuente in (ina, ana, sohma, dcrs):
         todas_estaciones.extend((fuente or {}).get("estaciones", []))
     asignar_identidad(todas_estaciones)
     control_calidad = construir_resumen(todas_estaciones)
@@ -942,6 +1011,7 @@ def main() -> None:
         "ute_rio_negro": ute,
         "ana": ana,
         "sohma": sohma,
+        "defesa_civil_rs": dcrs,
     }
 
     SALIDA.write_text(json.dumps(estado, ensure_ascii=False), encoding="utf-8")

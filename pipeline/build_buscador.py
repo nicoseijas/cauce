@@ -85,7 +85,7 @@ def envolvente(geometria: dict) -> list[float] | None:
 
 def entidades_estaciones(estado: dict) -> list[dict]:
     estaciones = list(estado.get("estaciones") or [])
-    for clave in ("ina", "ana", "sohma"):
+    for clave in ("ina", "ana", "sohma", "defesa_civil_rs"):
         estaciones.extend((estado.get(clave) or {}).get("estaciones") or [])
     salida = []
     for e in estaciones:

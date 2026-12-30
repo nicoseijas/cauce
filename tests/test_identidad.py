@@ -119,7 +119,7 @@ class TestEstadoPublicado(unittest.TestCase):
         ruta = ROOT / "web" / "public" / "data" / "estado_actual.json"
         cls.estado = json.loads(ruta.read_text(encoding="utf-8"))
         cls.estaciones = list(cls.estado["estaciones"])
-        for clave in ("ina", "ana", "sohma"):
+        for clave in ("ina", "ana", "sohma", "defesa_civil_rs"):
             cls.estaciones.extend((cls.estado.get(clave) or {}).get("estaciones", []))
 
     def test_toda_estacion_publica_identificador_y_slug(self):

@@ -191,6 +191,11 @@ costa, previsión y calidad) y solo se monta con un estado vigente.
 `web/src/explorador.ts` muestra las series de 45 días aunque el estado haya
 vencido, y mide la antigüedad de cada lectura contra el reloj del lector.
 
+`web/src/percentiles.ts` ubica el último caudal entre los de la misma época de
+otros años. Complementa al factor «× la media», que compara con un promedio
+anual: en verano un río puede estar a 0,1× de su media y ser habitual para la
+fecha.
+
 La página de estación (`web/src/estacion.ts`) se arma en el cliente desde
 `estado_actual.json`, `series.json` y `datapackage.json`. Ese último alimenta
 el bloque de procedencia: la ficha cita el mismo catálogo que se publica como

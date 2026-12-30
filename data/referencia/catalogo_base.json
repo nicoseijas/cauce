@@ -41,6 +41,15 @@
       "temporal_coverage": "2017-2019",
       "notes": "El informe de validación conserva URL, tamaño y SHA-256 de cada CSV anual; las horas de las series no publican zona horaria."
     },
+    "dinagua_sih": {
+      "title": "Consulta de series históricas (SIH)",
+      "authority": "DINAGUA, Ministerio de Ambiente, Uruguay",
+      "url": "https://www.ambiente.gub.uy/SIH/paginas/sdh/consultaHDMCApublic.xhtml",
+      "license": "No declarada en la página; citar la fuente",
+      "access": "Formulario web público con exportación a CSV, sin autenticación ni API",
+      "temporal_coverage": "desde 1980 en la mayoría de las estaciones",
+      "notes": "DINAGUA publica cada valor con índice de calidad y de revisión, y advierte que no responde por el uso que se dé a los datos."
+    },
     "dinagua_climatologia": {
       "title": "Regionalización de estadísticas de caudales",
       "authority": "DINAGUA, Ministerio de Ambiente, Uruguay",
@@ -122,6 +131,16 @@
       "url": "https://meteo.armada.mil.uy/",
       "license": "Pública, sin licencia de redistribución declarada",
       "temporal_resolution": "5 minutos"
+    },
+    "defesa_civil_rs": {
+      "title": "Rede Hidrometeorológica",
+      "authority": "Defesa Civil do Estado do Rio Grande do Sul — Casa Militar, Brasil",
+      "url": "https://redehidrometeorologica.defesacivil.rs.gov.br/Mapa",
+      "documentation": "https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica",
+      "license": "API pública documentada, sin licencia de redistribución declarada; citar la fuente",
+      "access": "GraphQL sin autenticación, con dos consultas fijas",
+      "temporal_resolution": "5 minutos",
+      "notes": "Niveles altimétricos en metros sobre el datum Imbituba. La API conserva solo los últimos 3 meses."
     },
     "cauce": {
       "title": "Snapshots y transformaciones de Cauce",
@@ -337,6 +356,7 @@
         "ana",
         "caru",
         "sohma",
+        "defesa_civil_rs",
         "cauce"
       ],
       "pipeline": "pipeline/build_estado.py",
@@ -348,7 +368,7 @@
       ],
       "update_frequency": "cada 2 horas",
       "horizontal_crs": "OGC:CRS84 para coordenadas de estaciones",
-      "vertical_reference": "Mixta: ceros locales de cada estación; SOHMA y campos DINAGUA indican Ex Wharton/Wharton donde corresponde. Nunca comparar metros entre estaciones sin transformación documentada.",
+      "vertical_reference": "Mixta: ceros locales de cada estación; SOHMA y campos DINAGUA indican Ex Wharton/Wharton donde corresponde. La red de Defesa Civil RS usa el datum Imbituba. Nunca comparar metros entre estaciones sin transformación documentada.",
       "json_schema": "schema/estado-v3.schema.json",
       "limitations": [
         "Estado global vencido después de 6 h.",
@@ -477,6 +497,26 @@
         "insumo_clasificacion distingue los caudales observados de los pronosticados."
       ]
     },
+    "percentiles_caudal.json": {
+      "title": "Percentiles estacionales de caudal diario",
+      "description": "Para cada estación de DINAGUA con al menos 20 años útiles, percentiles 5 a 95 del caudal medio diario en ventanas de 31 días centradas cada 10 días del año.",
+      "sources": [
+        "dinagua_sih"
+      ],
+      "pipeline": "pipeline/build_percentiles.py",
+      "classification": [
+        "derivado"
+      ],
+      "update_frequency": "manual, una vez por año",
+      "temporal_resolution": "tramos de 10 días; años completos desde 1980",
+      "vertical_reference": "No aplica; caudales en m³/s.",
+      "limitations": [
+        "Compara caudales medios diarios: una lectura instantánea puede superar la media de su día, sobre todo en cuencas chicas.",
+        "Los días sucesivos no son independientes; la resolución depende de la cantidad de años, y por eso no se publican percentiles más extremos que 5 y 95.",
+        "Incluye caudales estimados por DINAGUA y series incompletas; excluye los marcados como dudosos o afectados por remanso.",
+        "Supone un régimen estacionario: no corrige cambios de uso del suelo, extracciones ni curvas de aforo."
+      ]
+    },
     "series.json": {
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
@@ -487,6 +527,7 @@
         "ina",
         "ana",
         "sohma",
+        "defesa_civil_rs",
         "ute"
       ],
       "pipeline": "pipeline/build_series.py",

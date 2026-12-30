@@ -150,6 +150,23 @@ export type EstacionSOHMA = {
   qc_caudal?: ResultadoQC;
 };
 
+export type EstacionDefesaCivilRS = {
+  estacion_id: string;
+  slug: string;
+  id: string;
+  nombre: string;
+  curso: string;
+  fuente: string;
+  referencia_vertical: string;
+  lat: number;
+  lon: number;
+  nivel: number;
+  nivel_fecha: string;
+  nivel_horas: number;
+  qc_nivel?: ResultadoQC;
+  qc_caudal?: ResultadoQC;
+};
+
 export type UteRioNegro = {
   actualizado: string | null;
   clasificacion?: "pronosticado";
@@ -197,6 +214,7 @@ export type Estado = {
   ute_rio_negro?: UteRioNegro | null;
   ana?: { estaciones: EstacionANA[] } | null;
   sohma?: { estaciones: EstacionSOHMA[] } | null;
+  defesa_civil_rs?: { estaciones: EstacionDefesaCivilRS[] } | null;
 };
 
 export type EstacionEstado = {
@@ -360,6 +378,7 @@ type EstacionPublicada = {
   factor?: number | null;
   alerta?: number | null;
   evacuacion?: number | null;
+  referencia_vertical?: string;
   qc_nivel?: ResultadoQC;
   qc_caudal?: ResultadoQC;
 };
@@ -388,6 +407,8 @@ export type FilaEstacion = {
   /** umbrales operativos de la fuente; hoy solo los publica el INA */
   alerta: number | null;
   evacuacion: number | null;
+  /** solo cuando la fuente declara un datum propio en lugar de un cero local */
+  referencia_vertical: string | null;
   qc_nivel: ResultadoQC | null;
   qc_caudal: ResultadoQC | null;
   frescura: number | null;
@@ -399,6 +420,7 @@ export function filasEstaciones(estado: Estado): FilaEstacion[] {
     ...(estado.ina?.estaciones ?? []),
     ...(estado.ana?.estaciones ?? []),
     ...(estado.sohma?.estaciones ?? []),
+    ...(estado.defesa_civil_rs?.estaciones ?? []),
   ];
   return todas.map((e) => ({
     id: String(e.id),
@@ -418,6 +440,7 @@ export function filasEstaciones(estado: Estado): FilaEstacion[] {
     caudal_horas: e.caudal_horas ?? null,
     q_medio: e.q_medio ?? null,
     factor: e.factor ?? null,
+    referencia_vertical: e.referencia_vertical ?? null,
     alerta: e.alerta ?? null,
     evacuacion: e.evacuacion ?? null,
     qc_nivel: e.qc_nivel ?? null,
@@ -489,9 +512,19 @@ export function estacionesComoGeoJSON(estado: Estado) {
       frescura: e.horas,
     },
   }));
+  const dcrs = (estado.defesa_civil_rs?.estaciones ?? []).map((e) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [e.lon, e.lat] },
+    properties: {
+      ...e,
+      fuente: `${e.fuente} · nivel sobre el datum Imbituba`,
+      ...propiedadesQC(e),
+      frescura: e.nivel_horas,
+    },
+  }));
   return {
     type: "FeatureCollection",
-    features: [...propias, ...ina, ...ana, ...sohma],
+    features: [...propias, ...ina, ...ana, ...sohma, ...dcrs],
   };
 }
 
