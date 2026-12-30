@@ -54,9 +54,7 @@ FACTOR_CLAMP = (0.05, 20.0)
 SALTO_GRANDE_URL = "https://www.saltogrande.org/datos_horarios.php"
 ID_SALTO_GRANDE = -1
 
-LLUVIA_URL = ("https://catalogodatos.gub.uy/dataset/fd896b11-4c04-4807-bae4-5373d65beea2"
-              "/resource/cc785e9e-d9c8-4706-b013-9a6a5b0f7d01/download"
-              "/inumet_precipitacion_acumulada_horaria.csv")
+DATASET_INUMET = "inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
 # Coordenadas aproximadas (sitio de la estación/aeropuerto); INUMET no publica
 # las coordenadas exactas junto con el CSV.
 ESTACIONES_INUMET = {
@@ -575,9 +573,18 @@ def leer_salto_grande(ahora: datetime) -> dict | None:
     }
 
 
+def url_csv_mas_reciente(recursos: list[dict]) -> str:
+    """INUMET puede crear recursos nuevos y dejar los anteriores congelados."""
+    csvs = [x for x in recursos if x.get("format") == "CSV"]
+    return max(csvs, key=lambda x: x.get("last_modified") or "")["url"]
+
+
 def leer_lluvia_inumet(ahora: datetime) -> dict | None:
     try:
-        r = wfs.SESSION.get(LLUVIA_URL, timeout=120)
+        paquete = wfs.SESSION.get(CKAN_PACKAGE_URL + DATASET_INUMET, timeout=60)
+        paquete.raise_for_status()
+        r = wfs.SESSION.get(
+            url_csv_mas_reciente(paquete.json()["result"]["resources"]), timeout=120)
         r.raise_for_status()
     except Exception as exc:
         log.warning("lluvia INUMET inaccesible: %s", exc)
@@ -599,6 +606,7 @@ def leer_lluvia_inumet(ahora: datetime) -> dict | None:
             continue
         lecturas.setdefault(nombre, []).append((fecha, mm))
     if not lecturas:
+        log.warning("lluvia INUMET sin lecturas desde %s", corte_txt)
         return None
 
     hasta = max(f for v in lecturas.values() for f, _ in v)

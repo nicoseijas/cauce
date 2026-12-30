@@ -109,7 +109,7 @@
       "id": "inumet",
       "title": "Precipitación acumulada horaria",
       "authority": "INUMET, Uruguay",
-      "url": "https://catalogodatos.gub.uy/dataset/fd896b11-4c04-4807-bae4-5373d65beea2/resource/cc785e9e-d9c8-4706-b013-9a6a5b0f7d01/download/inumet_precipitacion_acumulada_horaria.csv",
+      "url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
       "license": "Licencia de Datos Abiertos de Uruguay (odc-uy)",
       "temporal_resolution": "horaria; publicación diaria",
       "notes": "El catálogo oficial declara cobertura 2019-2026 y actualización diaria; metadatos contrastados el 2026-08-21."

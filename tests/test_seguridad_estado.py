@@ -7,6 +7,7 @@ from pipeline.build_estado import (
     evaluar_activacion,
     horas_desde,
     parsear_fecha_salto,
+    url_csv_mas_reciente,
 )
 
 
@@ -133,6 +134,17 @@ class CompuertaActivacionTest(unittest.TestCase):
         activacion, cobertura = evaluar_activacion(config, [invalida])
         self.assertEqual(activacion, {})
         self.assertEqual(cobertura["evaluadas"], 0)
+
+
+class RecursoInumetTest(unittest.TestCase):
+    def test_ignora_recurso_congelado_y_otros_formatos(self) -> None:
+        recursos = [
+            {"format": "CSV", "last_modified": "2026-12-13T04:10:59", "url": "congelado"},
+            {"format": "CSV", "last_modified": "2026-12-30T04:09:57", "url": "vigente"},
+            {"format": "CSV", "last_modified": None, "url": "sin-fecha"},
+            {"format": "XLSX", "last_modified": "2026-12-30T04:10:07", "url": "xlsx"},
+        ]
+        self.assertEqual(url_csv_mas_reciente(recursos), "vigente")
 
 
 if __name__ == "__main__":

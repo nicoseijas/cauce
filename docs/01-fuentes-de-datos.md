@@ -84,7 +84,10 @@ valor", no una serie temporal. El pipeline debe filtrar por antigüedad.
   `inumet-observaciones-meteorologicas-*`: precipitación puntual **horaria**
   de estaciones automáticas, CSV/XML, **actualización diaria** (verificado
   modificado el mismo 2026-08-20). Licencia odc-uy.
-- Descarga directa de recurso CSV sin auth. No existe API REST propia de
+- Descarga directa de recurso CSV sin auth. El recurso se resuelve por
+  `package_show`, tomando el CSV modificado más recientemente: en diciembre de
+  2026 INUMET creó recursos nuevos y dejó los anteriores congelados en el
+  2026-12-13. No existe API REST propia de
   INUMET (`api.inumet.gub.uy` no resuelve).
 - Complemento INIA GRAS vía CKAN (`inia-precipitacion-temps-extremas-{le,lb,
   tb,sg,tyt}`): pluviómetro **diario** (09 a 09 h), un CSV por año,
