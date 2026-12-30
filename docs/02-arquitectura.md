@@ -247,7 +247,7 @@ publica en `validacion_activacion.json`, con esquema v1, unidad por evento
 completo y partición por cuenca. Distingue fluvial, pluvial urbana,
 costera/estuarina y mecanismo mixto; una coincidencia se rotula estimación no
 operativa y nunca autoriza por sí sola una activación. `checksums.sha256` cubre
-los 17 productos, ambos esquemas y el propio catálogo. El workflow operativo
+los 18 productos, ambos esquemas y el propio catálogo. El workflow operativo
 reconstruye catálogo y sumas tras cada actualización; CI ejecuta el modo
 `--check` para detectar deriva.
 

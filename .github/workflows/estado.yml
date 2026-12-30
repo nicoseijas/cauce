@@ -26,6 +26,7 @@ jobs:
       - run: python pipeline/build_estado.py
       - run: python pipeline/build_series.py
       - run: python pipeline/build_resumen_diario.py
+      - run: python pipeline/build_afectaciones.py
       - run: python pipeline/build_buscador.py
       - run: python pipeline/build_catalogo.py
       # Los tests validan el estado publicado: deben correr sobre el recién
@@ -35,7 +36,7 @@ jobs:
         run: |
           git config user.name "estado-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add web/public/data/estado_actual.json web/public/data/series.json web/public/data/resumen_diario.json web/public/data/buscador.json web/public/data/datapackage.json web/public/data/checksums.sha256 data/historico
+          git add web/public/data/estado_actual.json web/public/data/series.json web/public/data/resumen_diario.json web/public/data/afectaciones.json web/public/data/buscador.json web/public/data/datapackage.json web/public/data/checksums.sha256 data/historico
           git diff --cached --quiet || git commit -m "chore: estado hídrico $(date -u +%Y-%m-%dT%H:%M)"
           git push
       # Un push hecho con GITHUB_TOKEN no dispara otros workflows,

@@ -22,6 +22,7 @@ import { fijarPresente, setupCreciente } from "./creciente";
 import { setupTabla } from "./tabla";
 import { setupBuscador, type Entidad } from "./buscador";
 import { montarPanelEstacion } from "./estacion";
+import { cargarInformes, pintarAfectaciones } from "./afectaciones";
 import { pintarQueMirar, pintarSello, pintarTitular } from "./resumen";
 import { setupLineaTiempo } from "./linea-tiempo";
 import { pintarRanking } from "./ranking";
@@ -921,10 +922,11 @@ function setupPortada(opts: {
 }
 
 map.on("load", async () => {
-  const [fc, estadoCargado, resumen] = await Promise.all([
+  const [fc, estadoCargado, resumen, informes] = await Promise.all([
     fetch(`${BASE}data/red_uy.geojson`).then((r) => r.json()),
     cargarEstado(`${BASE}data/estado_actual.json`),
     cargarResumenDiario(`${BASE}data/resumen_diario.json`),
+    cargarInformes(`${BASE}data/afectaciones.json`),
   ]);
 
   document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
@@ -1077,7 +1079,8 @@ map.on("load", async () => {
     const inicial = interpretar();
     if (inicial.vista === "estacion") enrutador.sustituir(inicial);
   }
-  if (estado) pintarQueMirar(estado);
+  if (estado) pintarQueMirar(estado, informes);
+  pintarAfectaciones(informes);
   if (resumen) {
     const activarVista = setupVista(map, flow);
     // La vista de caudal usa el estado vigente: no existe para otros días.

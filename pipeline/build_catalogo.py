@@ -361,6 +361,14 @@ def analyze_json(name: str, data: Any) -> dict[str, Any]:
                 "start": _iso_utc(datetime.fromtimestamp(min(epochs), timezone.utc)),
                 "end": _iso_utc(datetime.fromtimestamp(max(epochs), timezone.utc)),
             }
+    elif name in ("resumen_diario.json", "afectaciones.json"):
+        fechas = (
+            sorted(data["dias"]) if name == "resumen_diario.json"
+            else [informe["fecha"] for informe in data["informes"]]
+        )
+        result["record_count"] = len(fechas)
+        if fechas:
+            result["temporal"] = {"start": fechas[0], "end": fechas[-1]}
     elif name == "validacion_activacion.json":
         localidades = data.get("localidades")
         fuentes = data.get("fuentes_series")

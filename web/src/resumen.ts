@@ -13,6 +13,7 @@ import {
   type EstacionINA,
 } from "./estado";
 import { avisosDeLluvia, localidadesActivas } from "./creciente";
+import { informeVigente, resumirInforme, type InformeSinae } from "./afectaciones";
 import { contarCursos, fechaLarga, type FactorDiario } from "./resumen-diario";
 
 function escapar(t: string): string {
@@ -91,6 +92,7 @@ export function pintarTitular(opts: {
 const ICONO = {
   alerta: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5.500 1h7L17 5.500v7L12.500 17h-7L1 12.500v-7z" fill="var(--bad)"/><path d="M9 4.500V10M9 12.600v.6" stroke="var(--bg)" stroke-width="2"/></svg>',
   aviso: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1l8.500 15.500H.5z" fill="var(--warn)"/><path d="M9 6.500v5M9 13.500v1" stroke="var(--bg)" stroke-width="2"/></svg>',
+  personas: '<svg width="18" height="18" viewBox="0 0 18 18" fill="var(--bad)" aria-hidden="true"><circle cx="9" cy="5" r="3.500"/><path d="M2 17c0-4 3-7 7-7s7 3 7 7z"/></svg>',
   agua: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1c4 5 5.500 7 5.500 10a5.500 5.500 0 0 1-11 0C3.500 8 5 6 9 1z" fill="var(--hi)"/></svg>',
   dato: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--mut)" stroke-width="2"/></svg>',
 };
@@ -115,12 +117,14 @@ function puertos(estado: Estado): Item[] {
 }
 
 /** Lo más relevante del estado vigente, de lo más grave a lo contextual. */
-export function pintarQueMirar(estado: Estado): void {
-  const items: Item[] = localidadesActivas().map((a) => ({
+export function pintarQueMirar(estado: Estado, informes: InformeSinae[]): void {
+  const informe = informeVigente(informes);
+  const items: Item[] = informe ? [{ icono: "personas", ...resumirInforme(informe) }] : [];
+  items.push(...localidadesActivas().map((a): Item => ({
     icono: "alerta",
     titulo: `${a.estacion}: nivel sobre una mancha de inundación`,
     detalle: `Estimado con un nivel de ${num(a.nivel, 2)} m. No es un aviso oficial`,
-  }));
+  })));
   items.push(...puertos(estado));
 
   const lluvia = avisosDeLluvia();

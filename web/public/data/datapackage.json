@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2026-12-30T12:49:12Z",
+  "created": "2026-12-30T13:32:27Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -130,6 +130,15 @@
       "url": "https://www.saltogrande.org/datos_horarios.php",
       "license": "Pública, sin licencia de redistribución declarada",
       "temporal_resolution": "horaria"
+    },
+    {
+      "id": "sinae",
+      "title": "Informes de situación por eventos meteorológicos adversos",
+      "authority": "Sistema Nacional de Emergencias, Presidencia, Uruguay",
+      "url": "https://www.gub.uy/sistema-nacional-emergencias/comunicacion/publicaciones",
+      "license": "No declarada en la página; citar la fuente",
+      "access": "HTML público, sin autenticación",
+      "notes": "Sin API. Las tablas se leen por sus encabezados y se contrastan entre sí."
     },
     {
       "id": "sohma",
@@ -347,6 +356,80 @@
         ]
       },
       "record_count": 19
+    },
+    {
+      "name": "afectaciones",
+      "path": "afectaciones.json",
+      "profile": "data-resource",
+      "format": "json",
+      "mediatype": "application/json",
+      "bytes": 3918,
+      "hash": "sha256:c1e3bc048b3ff38dbc6fcaf330877ed1c27e90bec546a3056af663e6f3dd9884",
+      "title": "Personas desplazadas según los informes de situación de SINAE",
+      "description": "Totales nacionales y por departamento de personas desplazadas, evacuadas y autoevacuadas, con el enlace a cada informe oficial.",
+      "sources": [
+        "sinae"
+      ],
+      "pipeline": "pipeline/build_afectaciones.py",
+      "classification": [
+        "oficial"
+      ],
+      "update_frequency": "consulta cada 2 horas; SINAE publica informes solo durante eventos",
+      "temporal_resolution": "un registro por informe; ventana móvil de 45 días",
+      "limitations": [
+        "Cubre eventos meteorológicos adversos; no distingue inundación de viento u otras causas.",
+        "Las cifras que no cierran con otra del mismo informe se publican como null y se listan en inconsistencias.",
+        "La ausencia de un informe reciente no implica ausencia de personas desplazadas."
+      ],
+      "schema": {
+        "fields": [
+          {
+            "name": "alcance",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "clasificacion",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "fuente",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "generado",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "informes",
+            "type": "array",
+            "nullable": false,
+            "observed_types": [
+              "array"
+            ]
+          }
+        ]
+      },
+      "record_count": 6,
+      "temporal": {
+        "start": "2026-12-10T17:00:00-03:00",
+        "end": "2026-12-29T17:00:00-03:00"
+      }
     },
     {
       "name": "amenazas",
@@ -1739,7 +1822,11 @@
           }
         ]
       },
-      "record_count": 7
+      "record_count": 37,
+      "temporal": {
+        "start": "2026-11-16",
+        "end": "2026-12-30"
+      }
     },
     {
       "name": "series",

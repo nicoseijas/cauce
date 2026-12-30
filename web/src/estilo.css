@@ -461,6 +461,10 @@ details.seccion .cuerpo { margin-top: 8px; font-size: 13px; color: var(--mut); l
 #detalle { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 #detalle details.seccion { margin-top: 0; padding: 8px 0; border-color: var(--line); }
 #detalle details.seccion summary { font-size: 15px; }
+.barras-depto { list-style: none; margin: 0; padding: 0; }
+.barras-depto li { display: grid; grid-template-columns: 84px 1fr 48px; gap: 8px; align-items: center; min-height: 24px; color: var(--ink); }
+.barras-depto i { display: block; height: 8px; min-width: 2px; background: var(--mut); border-radius: 0 4px 4px 0; }
+.barras-depto b { text-align: right; font-weight: 500; }
 #descargo { margin: 0; }
 .enlace {
   background: none; border: 0; padding: 0; cursor: pointer;

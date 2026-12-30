@@ -171,7 +171,23 @@ Limitaciones:
   (vuelo 2017/18) es el insumo — NO VERIFICADA su descarga en este
   relevamiento.
 
-## 11. Huecos confirmados
+## 11. SINAE — personas desplazadas — VERIFICADO, frágil
+
+Revisado el 2026-12-30. SINAE publica informes de situación durante los eventos
+meteorológicos adversos, como páginas HTML con tablas por departamento y sin
+API. `pipeline/build_afectaciones.py` los lee desde el listado de publicaciones.
+
+- Las cifras se contrastan entre sí. El informe del 29/12/2026 publica 1.814
+  autoevacuadas en Artigas, pero su total departamental y el nacional dan 814:
+  ese desglose se omite y se declara, no se corrige.
+- Cubren todo evento adverso, no solo inundaciones.
+- Rutas cortadas: tablero ArcGIS cuyo servidor presenta un certificado que no
+  valida; se enlaza, no se consume. Datos diarios de El Niño: tablero Power BI.
+- Histórico de eventos: la página exige permiso. Serviría para validar por
+  eventos completos; habría que solicitarlo.
+- En datos abiertos solo hay incendios (2022).
+
+## 12. Huecos confirmados
 
 1. **No existe API pública de caudales en tiempo real de Uruguay.** Lo más
    cercano es el "último valor" del WFS de DINAGUA.
