@@ -4,697 +4,156 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cauce — ríos del Uruguay</title>
+  <meta name="description" content="Estado de los ríos de Uruguay: caudal frente a la media de cada río, últimos 45 días, niveles de alerta y calidad de cada dato." />
+  <meta name="theme-color" content="#080d0f" />
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <style>
-    @font-face {
-      font-family: "Bricolage Grotesque";
-      font-style: normal;
-      font-weight: 700;
-      font-display: swap;
-      /* relativa al index para que funcione bajo el subpath de GitHub Pages */
-      src: url("fonts/bricolage-grotesque-700-latin.woff2") format("woff2");
-    }
-    html, body { margin: 0; height: 100%; background: #0b141d; }
-    #map { position: absolute; inset: 0; }
-    .panel {
-      font: 13px/1.45 system-ui, -apple-system, sans-serif; color: #cfe0ee;
-      background: rgba(10, 20, 30, 0.85); border: 1px solid #223344;
-      border-radius: 8px; padding: 10px 14px;
-      backdrop-filter: blur(4px);
-    }
-
-    /* columna única: nada puede superponerse por construcción */
-    #columna {
-      position: absolute; z-index: 10; left: 12px; top: 12px; bottom: 12px;
-      width: 276px; display: flex; flex-direction: column; gap: 10px;
-      pointer-events: none;
-    }
-    #columna > *, #hoja > * { pointer-events: auto; }
-    #hoja { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-    #hoja-cuerpo {
-      display: flex; flex-direction: column; gap: 10px; min-height: 0;
-      overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c4257 transparent;
-    }
-    #hoja-barra { display: none; }
-
-    #titulo h1 {
-      margin: 0; font-size: 19px; font-weight: 700; color: #eaf4fd;
-      font-family: "Bricolage Grotesque", system-ui, sans-serif;
-      display: flex; align-items: baseline; gap: 8px;
-    }
-    #titulo .tagline { font: 400 12px system-ui, sans-serif; color: #8fa8bd; }
-    #envivo {
-      display: none; align-items: center; gap: 5px; margin-left: auto;
-      background: #122a1e; border: 1px solid #24513a; border-radius: 999px;
-      padding: 2px 8px; font: 650 9.5px system-ui, sans-serif; color: #5ad18a;
-      letter-spacing: 0.06em;
-    }
-    #envivo i { width: 6px; height: 6px; border-radius: 50%; background: #5ad18a; }
-    #envivo.parcial { background: #302914; border-color: #665722; color: #e8c95a; }
-    #envivo.parcial i { background: #e8c95a; }
-    #envivo.vencido { background: #321b1e; border-color: #66343a; color: #ff9a9a; }
-    #envivo.vencido i { background: #ff6b6b; }
-    #titulo p { margin: 4px 0 0; color: #6a86a1; font-size: 12px; }
-
-    #descargo {
-      margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: #cfa9a9;
-      display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
-    }
-    #descargo b { color: #eec9c9; font-weight: 650; }
-    #enlaces { margin: 5px 0 0; font-size: 12px; }
-    .enlace {
-      background: none; border: none; padding: 0; cursor: pointer;
-      font: inherit; color: #8fc6ec; text-decoration: underline;
-    }
-
-    #acerca {
-      max-width: 560px; width: calc(100% - 32px); max-height: 82vh;
-      margin: auto; padding: 0; color: #cfe0ee;
-      background: #0d1a25; border: 1px solid #2c4257; border-radius: 12px;
-      font: 13px/1.55 system-ui, -apple-system, sans-serif;
-      /* el user-agent le da overflow:auto al dialog. Limitar el cuerpo aparte
-         (max-height:82vh) lo desbordaba por su propio padding: dos barras. */
-      overflow: hidden;
-    }
-    /* el display va en [open]: sobre #acerca le ganaría a la regla
-       dialog:not([open]){display:none} del user-agent y quedaría siempre visible */
-    #acerca[open] { display: flex; flex-direction: column; }
-    #acerca::backdrop { background: rgba(4, 9, 14, 0.7); }
-    #acerca-cab {
-      flex: none; display: flex; align-items: flex-start; gap: 12px;
-      padding: 15px 20px 12px; border-bottom: 1px solid #1a2a3a;
-    }
-    #acerca-cab > div { flex: 1; min-width: 0; }
-    #acerca-cab h2 {
-      margin: 0; color: #eaf4fd;
-      font: 700 17px/1.2 "Bricolage Grotesque", system-ui, sans-serif;
-    }
-    #acerca-cab p { margin: 3px 0 0; font-size: 11.5px; color: #6a86a1; }
-    #acerca-cerrar {
-      flex: none; cursor: pointer;
-      background: #1a2a3a; border: 1px solid #2c4257; border-radius: 6px;
-      color: #cfe0ee; font: 15px/1 system-ui, sans-serif; padding: 7px 10px;
-    }
-    #acerca-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; }
-    #acerca p { margin: 0; }
-    #acerca a { color: #8fc6ec; }
-
-    #acerca .destacado {
-      display: flex; gap: 11px; padding: 12px 14px;
-      background: #1d1216; border: 1px solid #5a3236; border-radius: 8px;
-    }
-    #acerca .destacado > div { flex: 1; min-width: 0; }
-    #acerca .destacado svg { flex: none; margin-top: 2px; }
-    #acerca .destacado .titular { font-size: 13px; font-weight: 650; color: #ffbdbd; }
-    #acerca .destacado .sub { margin-top: 3px; font-size: 12px; color: #e8c0c0; }
-    #acerca .canales {
-      display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin-top: 12px;
-      align-items: baseline; font-size: 12px; line-height: 1.4; color: #e8c0c0;
-    }
-    #acerca .canales > span:nth-child(odd) { color: #b58a8a; }
-    #acerca .canales .tel { font-size: 17px; font-weight: 700; line-height: 1; color: #ffbdbd; }
-    #acerca .entrada { margin-top: 16px; font-size: 13.5px; line-height: 1.6; color: #dbe9f6; }
-
-    #acerca .rotulo {
-      display: flex; align-items: center; gap: 10px; margin-top: 24px;
-      font-size: 11.5px; font-weight: 700; letter-spacing: 0.11em;
-      color: #8fa8bd; text-transform: uppercase;
-    }
-    #acerca .rotulo::after { content: ""; flex: 1; height: 1px; background: #1a2a3a; }
-    #acerca .filas { margin-top: 8px; }
-    #acerca .filas > div { padding: 9px 0; border-top: 1px solid #16283a; }
-    #acerca .filas p { font-size: 12.5px; line-height: 1.5; color: #a8c0d4; text-wrap: pretty; }
-    #acerca .fuentes > div {
-      padding: 8px 0; font-size: 12.5px; line-height: 1.5; color: #a8c0d4; text-wrap: pretty;
-    }
-    #acerca .fuentes b { color: #eaf4fd; font-weight: 650; }
-    #acerca .marca { color: #6a86a1; }
-    #acerca .fuentes .global { padding-top: 12px; }
-    #acerca .global > span {
-      display: block; margin-bottom: 4px; font-size: 11.5px; font-weight: 700;
-      letter-spacing: 0.11em; color: #6a86a1; text-transform: uppercase;
-    }
-    #acerca .claves > div { display: grid; grid-template-columns: 112px 1fr; gap: 14px; }
-    #acerca .clave { font-size: 12px; font-weight: 650; line-height: 1.4; color: #eaf4fd; }
-    #acerca .fuerte { color: #dbe9f6; font-weight: 650; }
-
-    #acerca .descargas {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
-    }
-    #acerca .descargas a {
-      display: inline-block; padding: 7px 10px; border: 1px solid #31516e;
-      border-radius: 6px; background: #102334; font-size: 11.5px;
-      line-height: 1.2; text-decoration: none;
-    }
-    #acerca .descargas a:hover { background: #173149; border-color: #48779e; }
-
-    #acerca .pie { margin-top: 22px; padding-top: 14px; border-top: 1px solid #1a2a3a; }
-    #acerca .pie > p { font-size: 12.5px; line-height: 1.55; color: #a8c0d4; text-wrap: pretty; }
-    #acerca .cita {
-      margin-top: 12px; padding: 10px 12px;
-      background: #0a151f; border: 1px solid #1e3247; border-radius: 7px;
-    }
-    #acerca .cita span {
-      font-size: 11.5px; font-weight: 700; letter-spacing: 0.11em;
-      color: #6a86a1; text-transform: uppercase;
-    }
-    #acerca .cita p { margin-top: 4px; font-size: 11.5px; line-height: 1.5; color: #a8c0d4; }
-    /* propio del diálogo: a 640 px todavía mide 560 y las dos columnas entran */
-    @media (max-width: 480px) {
-      #acerca .claves > div { grid-template-columns: 1fr; gap: 2px; }
-      #acerca .canales { grid-template-columns: 1fr; gap: 2px; }
-      #acerca .canales > span:nth-child(n+3):nth-child(odd) { margin-top: 9px; }
-    }
-
-    #tabla {
-      width: calc(100% - 32px); max-width: 1080px; height: 86vh;
-      margin: auto; padding: 0; color: #cfe0ee;
-      background: #0d1a25; border: 1px solid #2c4257; border-radius: 12px;
-      font: 13px/1.5 system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-    }
-    #tabla[open] { display: flex; flex-direction: column; }
-    #tabla::backdrop { background: rgba(4, 9, 14, 0.7); }
-    #tabla-cab {
-      flex: none; display: flex; align-items: flex-start; gap: 12px;
-      padding: 15px 20px 12px; border-bottom: 1px solid #1a2a3a;
-    }
-    #tabla-cab > div { flex: 1; min-width: 0; }
-    #tabla-cab h2 {
-      margin: 0; color: #eaf4fd;
-      font: 700 17px/1.2 "Bricolage Grotesque", system-ui, sans-serif;
-    }
-    #tabla-cab p { margin: 3px 0 0; font-size: 11.5px; color: #6a86a1; }
-    #tabla-cerrar {
-      flex: none; cursor: pointer;
-      background: #1a2a3a; border: 1px solid #2c4257; border-radius: 6px;
-      color: #cfe0ee; font: 15px/1 system-ui, sans-serif; padding: 7px 10px;
-    }
-    #tabla-barra {
-      flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      padding: 10px 20px; border-bottom: 1px solid #1a2a3a;
-    }
-    #tabla-pestanas { display: flex; gap: 6px; }
-    #tabla-barra button, #tabla-barra input, #tabla-barra select {
-      font: 12px system-ui, sans-serif; color: #cfe0ee;
-      background: #1a2a3a; border: 1px solid #2c4257; border-radius: 5px;
-      padding: 4px 10px;
-    }
-    #tabla-pestanas button { cursor: pointer; }
-    #tabla-pestanas .sel { background: #2c4a66; border-color: #4a7096; color: #eaf4fd; }
-    #tabla-buscar { flex: 1; min-width: 150px; margin-left: 6px; }
-    #tabla-conteo { font-size: 11.5px; color: #6a86a1; margin-left: auto; }
-    #tabla-cuerpo {
-      flex: 1 1 auto; min-height: 0; overflow: auto;
-      scrollbar-width: thin; scrollbar-color: #2c4257 transparent;
-    }
-    #tabla-datos { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    #tabla-datos th {
-      position: sticky; top: 0; z-index: 1; cursor: pointer; user-select: none;
-      padding: 9px 9px; text-align: left; white-space: nowrap;
-      background: #10202e; color: #8fa8bd; font-weight: 650;
-      border-bottom: 1px solid #2c4257;
-    }
-    #tabla-datos th:hover { color: #eaf4fd; }
-    #tabla-datos th.orden { color: #eaf4fd; }
-    #tabla-datos td {
-      padding: 7px 9px; border-bottom: 1px solid #16283a; color: #cfe0ee;
-      white-space: nowrap;
-    }
-    #tabla-datos th.num, #tabla-datos td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    #tabla-datos tbody tr.clicable { cursor: pointer; }
-    #tabla-datos tbody tr:hover td { background: #12222f; }
-    #tabla-datos .vacio { color: #4d6579; }
-    #tabla-datos .medida.qc-dudoso { color: #e8c95a; }
-    #tabla-datos .medida.qc-rechazado { color: #ff8080; text-decoration: line-through; }
-    #tabla-datos .medida.qc-vencido { color: #8fa8bd; }
-    #tabla-datos .etiqueta {
-      font-size: 11.5px; letter-spacing: 0.04em; color: #8fa8bd;
-      border: 1px solid #2c4257; border-radius: 4px; padding: 1px 5px;
-    }
-    #tabla-datos .qc {
-      font-size: 12px; border-radius: 4px; padding: 1px 7px;
-      background: #17262f; color: #8fa8bd; border: 1px solid #24384a;
-    }
-    #tabla-datos .qc.ok { background: #122a1e; border-color: #24513a; color: #5ad18a; }
-    #tabla-datos .qc.dudoso { background: #302914; border-color: #665722; color: #e8c95a; }
-    #tabla-datos .qc.rechazado { background: #321b1e; border-color: #66343a; color: #ff9a9a; }
-    #tabla-pie {
-      flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 11px 20px; border-top: 1px solid #1a2a3a;
-    }
-    #tabla-pie .nota { margin: 0; flex: 1; min-width: 220px; font-size: 12px; color: #6a86a1; }
-    #tabla-pie .descargas { display: flex; gap: 8px; flex-wrap: wrap; }
-    #tabla-pie .descargas button, #tabla-pie .descargas a {
-      cursor: pointer; text-decoration: none; display: inline-block;
-      padding: 6px 10px; border: 1px solid #31516e; border-radius: 6px;
-      background: #102334; color: #8fc6ec;
-      font: 11.5px/1.2 system-ui, sans-serif;
-    }
-    #tabla-pie .descargas button:hover, #tabla-pie .descargas a:hover {
-      background: #173149; border-color: #48779e;
-    }
-    #tabla-pie .descargas button[disabled] { opacity: 0.6; cursor: progress; }
-    @media (max-width: 640px) {
-      #tabla { width: 100%; max-width: none; height: 100%; border-radius: 0; border: none; }
-      #tabla-cab { padding: 13px 16px 11px; }
-      #tabla-barra, #tabla-pie { padding: 9px 16px; }
-      #tabla-datos { font-size: 12px; }
-      #tabla-datos td, #tabla-datos th { padding: 7px 9px; }
-      /* el nombre queda fijo: el resto de las columnas se lee desplazando */
-      #tabla-datos th:first-child, #tabla-datos td:first-child {
-        position: sticky; left: 0; z-index: 2;
-        background: #0d1a25; border-right: 1px solid #16283a;
-      }
-      #tabla-datos th:first-child { z-index: 3; background: #10202e; }
-      #tabla-datos tbody tr:hover td:first-child { background: #12222f; }
-      #tabla-conteo { margin-left: 0; }
-    }
-
-    #creciente-toggle {
-      display: flex; align-items: center; gap: 8px; cursor: pointer;
-      font-weight: 650; color: #eaf4fd; user-select: none;
-    }
-    #creciente-toggle svg { transition: transform 0.15s; }
-    #creciente.activo #creciente-toggle svg { transform: rotate(90deg); }
-
-    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
-    .dot.verde { background: #5ad18a; }
-    .dot.ambar { background: #e8c95a; }
-    .dot.roja { background: #ff4d4d; }
-    .dot.gris { background: #6a86a1; }
-    .ahora { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; }
-    .ahora-linea { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #eaf4fd; font-weight: 650; line-height: 1.35; }
-    .ahora-linea .dot { margin-top: 4px; }
-    .ahora-det { display: flex; gap: 8px; font-size: 12px; color: #8fa8bd; line-height: 1.4; }
-    .ahora-det .dot { width: 7px; height: 7px; margin-top: 4px; }
-    .ahora-det strong { color: #7ef0d8; font-weight: 650; }
-    .alerta { color: #ff8080; font-weight: 650; }
-    .fuente-fila { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
-    .fuente-fila .estado-ok { color: #5ad18a; }
-    .fuente-fila .estado-mal { color: #e8c95a; }
-    .fuente-fecha { grid-column: 1 / -1; color: #6a86a1; font-size: 11.5px; }
-
-    details.seccion { margin-top: 10px; border-top: 1px solid #1a2a3a; padding-top: 8px; }
-    details.seccion summary {
-      list-style: none; cursor: pointer; font-size: 12px; color: #cfe0ee;
-      display: flex; align-items: center; gap: 7px;
-    }
-    details.seccion summary::before {
-      content: ""; width: 0; height: 0; flex: none;
-      border-left: 5px solid #8fa8bd; border-top: 4px solid transparent;
-      border-bottom: 4px solid transparent; transition: transform 0.15s;
-    }
-    details.seccion[open] summary::before { transform: rotate(90deg); }
-    details.seccion .cuerpo { margin-top: 8px; font-size: 12px; color: #8fa8bd; line-height: 1.5; display: flex; flex-direction: column; gap: 6px; }
-
-    #creciente .grupo { margin: 12px 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; color: #8fa8bd; }
-    #creciente .grupo .suave { font-weight: 400; letter-spacing: 0; text-transform: none; color: #6a86a1; }
-    #creciente button {
-      font: 12px system-ui, sans-serif; color: #cfe0ee; cursor: pointer;
-      background: #1a2a3a; border: 1px solid #2c4257; border-radius: 5px;
-      padding: 4px 10px;
-    }
-    #creciente .botones { display: flex; gap: 6px; flex-wrap: wrap; }
-    #creciente .botones .sel { background: #2c4a66; border-color: #4a7096; color: #eaf4fd; }
-    #creciente .chips { display: flex; gap: 10px; margin-top: 6px; font-size: 11.5px; color: #8fa8bd; }
-    #creciente .chips i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-    #creciente label { display: flex; gap: 8px; margin-top: 7px; font-size: 12.5px; align-items: center; }
-    #creciente .nota { font-size: 12px; line-height: 1.45; color: #8fa8bd; }
-
-    #vista-switch { display: none; gap: 6px; margin-bottom: 8px; align-items: center; }
-    #vista-switch .rotulo { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; color: #8fa8bd; margin-right: 2px; }
-    #vista-switch button {
-      font: 11px system-ui, sans-serif; color: #cfe0ee; cursor: pointer;
-      background: #1a2a3a; border: 1px solid #2c4257; border-radius: 5px;
-      padding: 3px 9px;
-    }
-    #vista-switch .sel { background: #2c4a66; border-color: #4a7096; }
-    #leyenda .fila { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-    #leyenda .linea { background: #57a8d8; border-radius: 2px; }
-    #leyenda .etiqueta { color: #8fa8bd; font-size: 12px; }
-
-    /* el CSS del bundle de MapLibre se inyecta después de este bloque */
-    .maplibregl-ctrl-top-right { top: 42px !important; }
-    .maplibregl-ctrl-top-right .maplibregl-ctrl-group {
-      background: rgba(10, 20, 30, 0.85); border: 1px solid #223344;
-    }
-    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
-      background: transparent; color: #cfe0ee;
-    }
-    .maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: 1px solid #223344; }
-
-    #tooltip {
-      display: none; position: absolute; z-index: 20; pointer-events: none;
-      font: 12px/1.4 system-ui, sans-serif; color: #eaf4fd;
-      background: rgba(8, 16, 24, 0.92); border: 1px solid #2c4257;
-      border-radius: 6px; padding: 6px 10px; white-space: nowrap;
-    }
-    #tooltip .q { color: #8fc6ec; }
-    /* sobre el blanco por defecto de los popups de MapLibre, los grises y el
-       rojo de alerta de la UI caen por debajo del AA de WCAG. El selector
-       lleva el ancestro porque el bundle de MapLibre gana por orden. */
-    .maplibregl-popup .maplibregl-popup-content {
-      background: #0d1a25; border: 1px solid #2c4257; border-radius: 8px;
-      color: #eaf4fd; padding: 10px 12px;
-      font: 12px/1.45 system-ui, -apple-system, sans-serif;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-    }
-    .maplibregl-popup-content .q { color: #8fa8bd; }
-    .maplibregl-popup-content a { color: #8fc6ec; }
-    .maplibregl-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
-    .maplibregl-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
-    .maplibregl-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: #0d1a25; }
-    .maplibregl-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
-    .maplibregl-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
-    .maplibregl-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: #0d1a25; }
-    .maplibregl-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #0d1a25; }
-    .maplibregl-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #0d1a25; }
-    #estacion {
-      position: absolute; z-index: 12; left: 0; top: 0; bottom: 0; width: 380px;
-      overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2c4257 transparent;
-      padding: 12px 16px 28px;
-      font: 13px/1.5 system-ui, -apple-system, sans-serif; color: #cfe0ee;
-      background: rgba(8, 16, 24, 0.96); border-right: 1px solid #223344;
-      backdrop-filter: blur(6px);
-    }
-    #estacion[hidden] { display: none; }
-    #estacion .cabecera-panel { display: flex; justify-content: space-between; gap: 8px; }
-    #estacion button {
-      padding: 4px 9px; font: inherit; font-size: 11.5px; color: #8fc6ec;
-      background: #16283a; border: 1px solid #2c4a66; border-radius: 5px; cursor: pointer;
-    }
-    #estacion button:hover { background: #1d3548; }
-    #estacion .identidad { margin: 12px 0 4px; }
-    #estacion h2 { margin: 0; font: 700 21px/1.2 "Bricolage Grotesque", system-ui, sans-serif; color: #eaf4fd; }
-    #estacion .curso { margin: 2px 0 0; font-size: 14px; color: #8fc6ec; }
-    #estacion .origen { margin: 6px 0 0; font-size: 12px; color: #a9c0d4; }
-    #estacion .coords { margin: 4px 0 0; font-size: 12px; }
-    #estacion .frescura { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; flex-wrap: wrap; }
-    #estacion .q { color: #8fa8bd; font-size: 11.5px; }
-    #estacion .chip {
-      padding: 2px 7px; font-size: 12px; border-radius: 20px; border: 1px solid;
-    }
-    #estacion .chip.ok { background: #122a1e; border-color: #24513a; color: #5ad18a; }
-    #estacion .chip.vencido { background: #1a2530; border-color: #2c4257; color: #8fa8bd; }
-    #estacion .chip.dudoso { background: #302914; border-color: #665722; color: #e8c95a; }
-    #estacion .chip.rechazado { background: #321b1e; border-color: #66343a; color: #ff9a9a; }
-    #estacion .bloque { margin-top: 20px; border-top: 1px solid #1b2c3c; padding-top: 12px; }
-    #estacion .bloque h3 {
-      margin: 0 0 9px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.07em;
-      text-transform: uppercase; color: #6a86a1;
-    }
-    #estacion .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-    #estacion .dato { min-width: 0; }
-    #estacion .dato .rot { display: block; font-size: 12px; color: #8fa8bd; }
-    #estacion .dato .val { display: block; font-size: 19px; color: #eaf4fd; font-variant-numeric: tabular-nums; }
-    #estacion .dato .val em { font-style: normal; font-size: 12px; color: #8fa8bd; }
-    #estacion .dato .nota { display: block; font-size: 12px; color: #6a86a1; }
-    #estacion .par { margin-bottom: 8px; }
-    #estacion .par .etq {
-      margin: 0; font-size: 11.5px; letter-spacing: 0.07em; text-transform: uppercase; color: #6a86a1;
-    }
-    #estacion .par ul { margin: 2px 0 0; padding-left: 16px; }
-    #estacion .aclara { margin: 9px 0 0; font-size: 12px; line-height: 1.45; color: #7f97ab; }
-    #estacion .vacio { margin: 0; font-size: 12.5px; color: #a9c0d4; }
-    #estacion .aviso { margin: 9px 0 0; font-size: 11.5px; color: #e8c95a; }
-    #estacion .bloque.pendiente { opacity: 0.85; }
-    #estacion .variables { display: flex; gap: 6px; margin-bottom: 8px; }
-    #estacion .variables .sel { background: #2c4a66; border-color: #4a7096; color: #eaf4fd; }
-    #estacion .lienzo { min-height: 40px; }
-    #estacion .descargar { margin-top: 10px; }
-    #estacion a { color: #8fc6ec; }
-    #estacion .lectura {
-      margin: 4px 0 0; min-height: 1.2em; font-size: 11.5px; color: #a9c0d4;
-      font-variant-numeric: tabular-nums;
-    }
-    #estacion .sin-serie { margin: 0; font-size: 12px; color: #7f97ab; }
-    .grafico { display: block; width: 100%; height: auto; overflow: visible; }
-    .grafico .rejilla { stroke: #1b2c3c; stroke-width: 1; }
-    .grafico .rotulo-y, .grafico .rotulo-x { fill: #6a86a1; font-size: 11.5px; }
-    .grafico .rotulo-y { text-anchor: end; }
-    .grafico .linea { fill: none; stroke: #6ea8d8; stroke-width: 1.6; stroke-linejoin: round; }
-    .grafico .punto { fill: #8fc6ec; }
-    .grafico .suelto { fill: #8fc6ec; }
-    /* un hueco se nota sin taparlo: no hubo observaciones, no es un dato cero */
-    .grafico .hueco { fill: #8fa8bd; opacity: 0.05; }
-    .grafico .borde-hueco { stroke: #2c4257; stroke-width: 1; stroke-dasharray: 2 3; }
-    .grafico .marca { stroke: #66343a; stroke-width: 1; stroke-dasharray: 3 3; }
-    .grafico .marca.referencia { stroke: #3f5f45; }
-    .grafico .rotulo-marca { fill: #a06a70; font-size: 12px; text-anchor: end; }
-    .grafico .rotulo-marca.referencia { fill: #6d9478; }
-    .grafico .cursor { stroke: #4a7096; stroke-width: 1; }
-    .grafico .cursor-punto { fill: #7ef0d8; }
-    @media (max-width: 720px) {
-      #estacion { width: auto; right: 0; border-right: none; }
-    }
-
-    /* .panel usa backdrop-filter, que crea contexto de apilamiento: sin esto
-       los paneles siguientes recortarían la lista de resultados. */
-    #titulo { position: relative; z-index: 3; }
-    /* Jerarquía por espacio, tamaño y peso, no por más colores. */
-    .titulo-bloque {
-      margin: 0 0 8px; font: 600 11.5px/1.3 system-ui, sans-serif;
-      letter-spacing: 0.08em; text-transform: uppercase; color: #7f97ab;
-    }
-    #resumen { padding: 14px 16px 12px; }
-    #resumen .cobertura { margin: 0 0 10px; font-size: 13px; color: #cfe0ee; }
-    #resumen .cifra { font-size: 17px; color: #eaf4fd; font-variant-numeric: tabular-nums; }
-    #resumen .categorias { margin: 0; padding: 0; list-style: none; }
-    #resumen .categorias li {
-      display: flex; align-items: baseline; gap: 7px; padding: 3px 0; font-size: 13px;
-    }
-    #resumen .categorias .signo { width: 12px; flex: none; font-size: 14px; }
-    #resumen .categorias .encima .signo { color: #7ef0d8; }
-    #resumen .categorias .debajo .signo { color: #e0a45c; }
-    #resumen .categorias .habitual .signo { color: #8fb0c8; }
-    #resumen .sello { margin: 10px 0 0; font-size: 12px; color: #7f97ab; }
-    #resumen .sello.vencido { color: #e8c95a; }
-    #resumen .aclara, #leyenda .aclara { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: #7f97ab; }
-    #capas label { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 12.5px; }
-    #simbolos {
-      display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px;
-      padding-top: 9px; border-top: 1px solid #1b2c3c; font-size: 11.5px; color: #8fa8bd;
-    }
-    #simbolos span { display: flex; align-items: center; gap: 5px; }
-    /* La forma distingue la frescura; el color queda para el estado del río. */
-    .sim { width: 9px; height: 9px; flex: none; }
-    .sim.est { border-radius: 50%; background: #cfe0ee; }
-    .sim.est.vieja { background: none; border: 1.5px solid #6a86a1; }
-    .sim.rep { background: #16324a; border: 1.5px solid #cfe0ee; }
-    #creciente-toggle { font-size: 12.5px; }
-    .escenarios button { display: flex; align-items: center; gap: 5px; }
-    .escenarios button i { width: 8px; height: 8px; flex: none; border-radius: 2px; }
-    .grupo.separado { margin-top: 14px; padding-top: 12px; border-top: 1px solid #1b2c3c; }
-    #pie { padding: 9px 14px; }
-    #pie #descargo { margin: 6px 0 0; font-size: 11.5px; }
-    #pie #diagnostico { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: #7f97ab; }
-    #titulo-estado.advertencia { color: #e8c95a; }
-    #titulo h1 { margin: 0; }
-    #vista-switch button { font-size: 12.5px; padding: 5px 11px; }
-    #titulo .tagline { display: block; margin: 1px 0 0; font-size: 12.5px; color: #8fa8bd; }
-    #resumen .avisos {
-      margin: 10px 0 0; padding-top: 9px; border-top: 1px solid #1b2c3c;
-      font-size: 11.5px; line-height: 1.45; color: #e8c95a;
-    }
-    #pie .enlace { font-size: 11.5px; }
-    #buscador { position: relative; margin: 8px 0 0; }
-    #buscar {
-      width: 100%; box-sizing: border-box; padding: 6px 9px;
-      font: inherit; font-size: 12.5px; color: #eaf4fd;
-      background: #10202e; border: 1px solid #2c4a66; border-radius: 6px;
-    }
-    #buscar::placeholder { color: #6a86a1; }
-    #buscar:focus { outline: none; border-color: #4a7096; }
-    #buscar-resultados {
-      position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px);
-      max-height: 320px; overflow-y: auto;
-      background: #0e1b27; border: 1px solid #2c4a66; border-radius: 6px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-    }
-    #buscar-resultados[hidden] { display: none; }
-    #buscar-resultados .grupo {
-      margin: 0; padding: 6px 9px 2px; font-size: 11.5px; letter-spacing: 0.06em;
-      text-transform: uppercase; color: #6a86a1;
-    }
-    #buscar-resultados button {
-      display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
-      width: 100%; padding: 5px 9px; font: inherit; font-size: 12.5px; text-align: left;
-      color: #eaf4fd; background: none; border: none; cursor: pointer;
-    }
-    #buscar-resultados button:hover, #buscar-resultados button.activo { background: #1d3548; }
-    #buscar-resultados button mark { background: none; color: #8fc6ec; font-weight: 600; }
-    #buscar-resultados .nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #buscar-resultados .ctx { flex: none; font-size: 12px; color: #8fa8bd; }
-    #buscar-resultados .vacio { margin: 0; padding: 8px 9px; font-size: 12px; color: #8fa8bd; }
-    .maplibregl-popup-content .copiar-enlace {
-      margin-top: 7px; padding: 3px 7px; font: inherit; font-size: 12px;
-      color: #8fc6ec; background: #16283a; border: 1px solid #2c4a66;
-      border-radius: 5px; cursor: pointer;
-    }
-    .maplibregl-popup-content .copiar-enlace:hover { background: #1d3548; }
-    .maplibregl-popup-content .serie { margin-top: 6px; }
-    .maplibregl-popup-content .serie .q { color: #8fa8bd; }
-    .maplibregl-popup-content .serie svg { display: block; margin-top: 3px; }
-    .maplibregl-popup-content .aclara {
-      display: block; margin-top: 6px; color: #8fa8bd; font-size: 12px;
-    }
-    #fps { position: absolute; z-index: 10; top: 12px; right: 12px; font-size: 12px; color: #6a86a1; padding: 4px 8px; }
-
-    @media (max-width: 640px) {
-      #columna { left: 0; right: 0; top: auto; bottom: 0; width: auto; gap: 0; }
-      #titulo { position: fixed; top: 10px; left: 10px; right: 10px; padding: 6px 12px; }
-      /* el título pasa a ocupar el ancho: los controles bajan debajo */
-      .maplibregl-ctrl-top-right { top: 150px !important; }
-      #titulo-estado {
-        display: block; font-size: 11.5px !important; line-height: 1.3;
-        max-height: 2.6em; overflow: hidden;
-      }
-      #acerca-cab { padding: 13px 16px 11px; }
-      #acerca-cuerpo { padding: 14px 16px 18px; }
-      #hoja {
-        gap: 0; background: rgba(9, 17, 26, 0.96);
-        border-top: 1px solid #2c4257; border-radius: 14px 14px 0 0;
-      }
-      #hoja-barra {
-        display: flex; align-items: center; gap: 9px;
-        padding: 14px 16px 12px; cursor: pointer; user-select: none;
-        font: 650 13px/1.3 system-ui, sans-serif; color: #eaf4fd;
-      }
-      #hoja-barra svg { margin-left: auto; flex: none; transition: transform 0.15s; }
-      #hoja.abierta #hoja-barra svg { transform: rotate(180deg); }
-      #hoja:not(.abierta) #hoja-cuerpo { display: none; }
-      #hoja-cuerpo { max-height: 55vh; padding: 0 8px 10px; }
-      #hoja-cuerpo .panel {
-        border: none; background: transparent; backdrop-filter: none;
-        border-radius: 0; padding: 8px 8px 12px;
-      }
-      #hoja-cuerpo > .panel + .panel { border-top: 1px solid #1a2a3a; }
-      #fps { display: none; }
-      .maplibregl-ctrl-attrib { font-size: 11.5px; }
-    }
-  </style>
+  <link rel="stylesheet" href="/src/estilo.css" />
 </head>
 <body>
-  <div id="map"></div>
-  <aside id="estacion" hidden></aside>
-  <div id="columna">
-    <div id="titulo" class="panel">
-      <h1>Cauce</h1>
-      <p class="tagline">Estado de los ríos de Uruguay</p>
-      <p id="titulo-estado">El mapa combina mediciones recientes con valores de
-         referencia donde no hay medición disponible.</p>
-      <div id="buscador">
-        <input type="search" id="buscar" autocomplete="off" role="combobox"
-               aria-expanded="false" aria-controls="buscar-resultados"
-               placeholder="Buscar río, estación o localidad…" />
-        <div id="buscar-resultados" role="listbox" hidden></div>
-      </div>
-      <div id="vista-switch">
-        <button id="vista-caudal" class="sel">Caudal</button>
-        <button id="vista-anomalia">vs. habitual</button>
-      </div>
+  <a class="salto" href="#comparacion">Saltar a la lista de ríos</a>
+  <header id="cabecera">
+    <h1>
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 3c0 7 9 6 9 12v8M22 5c0 5-9 4-9 10"/></svg>
+      Cauce
+    </h1>
+    <div id="buscador">
+      <input type="search" id="buscar" autocomplete="off" role="combobox"
+             aria-expanded="false" aria-controls="buscar-resultados"
+             aria-label="Buscar río, estación o localidad"
+             placeholder="Buscar río, estación o localidad" />
+      <div id="buscar-resultados" role="listbox" hidden></div>
     </div>
-    <div id="hoja">
-      <div id="hoja-barra">
-        <span id="hoja-dot" class="dot verde"></span>
-        <span id="hoja-resumen">Cargando estado…</span>
-        <svg width="15" height="15" viewBox="0 0 16 16"><path d="M 3 6 L 8 11 L 13 6" fill="none" stroke="#8fa8bd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button type="button" class="accion" id="btn-tabla" style="display:none">Tabla de datos</button>
+    <button type="button" class="accion" id="btn-acerca">Acerca de</button>
+    <p id="sello"></p>
+  </header>
+
+  <main id="consola">
+    <div id="situacion">
+      <div>
+        <h2 id="titular">Cargando el estado de los ríos</h2>
+        <p id="subtitulo" class="mut peq"></p>
       </div>
-      <div id="hoja-cuerpo">
-        <div id="resumen" class="panel"></div>
+      <section id="hoy" hidden>
+        <h2 class="menor">Qué mirar hoy</h2>
+        <ul id="mirar"></ul>
+      </section>
+      <div id="detalle">
+        <details id="creciente-prevision" class="seccion" style="display:none">
+          <summary id="prevision-resumen"></summary>
+          <div id="prevision-detalle" class="cuerpo"></div>
+        </details>
+        <details id="estado-fuentes" class="seccion">
+          <summary id="estado-fuentes-resumen">Estado de fuentes</summary>
+          <div id="estado-fuentes-detalle" class="cuerpo"></div>
+        </details>
+        <details id="estado-qc" class="seccion">
+          <summary id="estado-qc-resumen">Control de calidad</summary>
+          <div id="estado-qc-detalle" class="cuerpo"></div>
+        </details>
+      </div>
+      <p id="descargo" class="mut peq">Proyecto independiente: no es un servicio de alertas.
+        Ante una emergencia, llamá al 911.
+        <button type="button" class="enlace" id="btn-canales">Canales oficiales</button></p>
+    </div>
 
-        <div id="capas" class="panel">
-          <h2 class="titulo-bloque">Capas</h2>
-          <label><input type="checkbox" id="chk-llu"> Lluvia reciente (INUMET + INIA)</label>
-          <label><input type="checkbox" id="chk-cri"> Inundaciones registradas</label>
-          <label><input type="checkbox" id="chk-dre"> Amenaza urbana (drenaje y localidades)</label>
-        </div>
+    <aside id="estacion" aria-label="Ficha de la estación" hidden></aside>
 
-        <div id="leyenda" class="panel">
-          <h2 class="titulo-bloque" id="leyenda-titulo">Caudal de referencia</h2>
-          <div id="leyenda-caudal">
-            <div class="fila"><div class="linea" style="width:46px;height:7px"></div><span class="etiqueta">~5.000 m³/s (río Uruguay)</span></div>
-            <div class="fila"><div class="linea" style="width:46px;height:4px;opacity:.85"></div><span class="etiqueta">~600 m³/s (Río Negro)</span></div>
-            <div class="fila"><div class="linea" style="width:46px;height:2px;opacity:.7"></div><span class="etiqueta">~40 m³/s</span></div>
-            <div class="fila"><div class="linea" style="width:46px;height:1px;opacity:.55"></div><span class="etiqueta">&lt; 5 m³/s</span></div>
-            <p class="aclara">El grosor representa el caudal.</p>
-          </div>
-          <div id="leyenda-anomalia" style="display:none">
-            <div class="fila"><div class="linea" style="width:46px;height:3px;background:#7ef0d8"></div><span class="etiqueta">por encima de lo habitual</span></div>
-            <div class="fila"><div class="linea" style="width:46px;height:3px;background:#8fb0c8"></div><span class="etiqueta">dentro de lo habitual</span></div>
-            <div class="fila"><div class="linea" style="width:46px;height:3px;background:#e0a45c"></div><span class="etiqueta">por debajo de lo habitual</span></div>
-            <div class="fila"><div class="linea" style="width:46px;height:3px;background:#2c4257"></div><span class="etiqueta">sin medición reciente</span></div>
-          </div>
-          <div id="simbolos">
-            <span><i class="sim est"></i>estación</span>
-            <span><i class="sim est vieja"></i>dato antiguo</span>
-            <span><i class="sim rep"></i>represa</span>
-          </div>
-        </div>
-
-        <div id="creciente" class="panel">
-          <div id="creciente-toggle">
-            <svg width="12" height="12" viewBox="0 0 16 16"><path d="M 5 3 L 11 8 L 5 13" fill="none" stroke="#8fa8bd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span id="creciente-titulo">Escenarios de creciente</span>
-          </div>
-          <div id="creciente-opciones" style="display:none">
-            <div class="grupo">SITUACIÓN OBSERVADA</div>
-            <div id="creciente-estado" class="ahora"></div>
-            <details id="creciente-prevision" class="seccion" style="display:none">
-              <summary id="prevision-resumen"></summary>
-              <div id="prevision-detalle" class="cuerpo"></div>
-            </details>
-            <div class="grupo separado">ESCENARIOS DE REFERENCIA
-              <span class="suave">no representan la situación actual</span></div>
-            <div class="botones escenarios">
-              <button data-periodo="0" class="sel">Oculto</button>
-              <button data-periodo="10" title="≈ 10 % de probabilidad cada año"><i style="background:#e05c5c"></i>10 años</button>
-              <button data-periodo="100" title="≈ 1 % de probabilidad cada año"><i style="background:#e08a5c"></i>100 años</button>
-              <button data-periodo="99999" title="Creciente máxima probable: la mayor creciente físicamente concebible"><i style="background:#e0b95c"></i>Extrema</button>
+    <div id="mapa" class="marco">
+      <div id="map"></div>
+      <div id="fecha"></div>
+      <div id="capas">
+        <button type="button" id="btn-capas" aria-expanded="false" aria-controls="capas-panel">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 16 6 9 10 2 6zM2 9.500l7 4 7-4M2 13l7 4 7-4"/></svg>
+          Capas
+        </button>
+        <div id="capas-panel" hidden>
+          <fieldset id="vista-switch" hidden>
+            <legend>Color de los ríos</legend>
+            <div class="opciones">
+              <button type="button" id="vista-anomalia" aria-pressed="true">Frente a su media</button>
+              <button type="button" id="vista-caudal" aria-pressed="false">Caudal</button>
             </div>
-            <details id="como-leer" class="seccion">
-              <summary>¿Cómo leer este mapa?</summary>
-              <div class="cuerpo">
-                <div class="nota">Los escenarios son manchas oficiales de DINAGUA
-                  precalculadas por probabilidad: «10 años» ≈ 10 % de probabilidad en
-                  cualquier año, «100 años» ≈ 1 %, «Extrema» = creciente máxima
-                  probable. No indican lo que pasa hoy.</div>
-                <div class="nota">La activación automática está cerrada por defecto:
-                  una mancha solo podría encenderse en
-                  <span style="color:#ff6b6b">rojo</span> después de validar el datum y
-                  la relación hidráulica estación→localidad. Hoy hay 19 localidades
-                  candidatas (15 fluviales, 2 costeras/estuarinas, 1 pluvial y 1
-                  mixta) y 0 habilitadas; 17 tienen estación superficial y solo 14
-                  coinciden además con el curso. La revisión 2017–2019 encontró 10
-                  eventos registrados, pero solo 5 hidrogramas completos: evidencia
-                  insuficiente para uso operativo. Fuera de las ciudades con estudio, la
-                  ausencia de mancha no implica ausencia de riesgo.</div>
-              </div>
-            </details>
-          </div>
+          </fieldset>
+          <fieldset>
+            <legend>Capas</legend>
+            <label><input type="checkbox" id="chk-llu"> Lluvia reciente (INUMET e INIA)</label>
+            <label><input type="checkbox" id="chk-cri"> Inundaciones registradas</label>
+            <label><input type="checkbox" id="chk-dre"> Amenaza urbana (drenaje y localidades)</label>
+          </fieldset>
+          <fieldset id="escenarios">
+            <legend>Escenarios de inundación</legend>
+            <div class="opciones">
+              <button type="button" data-periodo="0" aria-pressed="true">Oculto</button>
+              <button type="button" data-periodo="10" aria-pressed="false" title="≈ 10 % de probabilidad cada año"><i style="background:var(--tr10)"></i>10 años</button>
+              <button type="button" data-periodo="100" aria-pressed="false" title="≈ 1 % de probabilidad cada año"><i style="background:var(--tr100)"></i>100 años</button>
+              <button type="button" data-periodo="99999" aria-pressed="false" title="Creciente máxima probable: la mayor creciente físicamente concebible"><i style="background:var(--tr-extrema)"></i>Extrema</button>
+            </div>
+            <p id="escenarios-estado" class="nota" role="status">Manchas de referencia. No representan la situación actual.</p>
+          </fieldset>
+          <details id="como-leer" class="seccion">
+            <summary>Cómo leer los escenarios</summary>
+            <div class="cuerpo">
+              <div id="creciente-estado"></div>
+            <div class="nota">Los escenarios son manchas oficiales de DINAGUA
+              precalculadas por probabilidad: «10 años» ≈ 10 % de probabilidad en
+              cualquier año, «100 años» ≈ 1 %, «Extrema» = creciente máxima
+              probable. No indican lo que pasa hoy.</div>
+            <div class="nota">La activación automática está cerrada por defecto:
+              una mancha solo podría encenderse en
+              <b>rojo</b> después de validar el datum y
+              la relación hidráulica estación→localidad. Hoy hay 19 localidades
+              candidatas (15 fluviales, 2 costeras/estuarinas, 1 pluvial y 1
+              mixta) y 0 habilitadas; 17 tienen estación superficial y solo 14
+              coinciden además con el curso. La revisión 2017–2019 encontró 10
+              eventos registrados, pero solo 5 hidrogramas completos: evidencia
+              insuficiente para uso operativo. Fuera de las ciudades con estudio, la
+              ausencia de mancha no implica ausencia de riesgo.</div>
+            </div>
+          </details>
         </div>
+      </div>
+      <div id="leyenda">
+        <div id="leyenda-anomalia" hidden>
+          <div class="fila"><i style="background:var(--hi)"></i>por encima de su media</div>
+          <div class="fila"><i style="background:var(--cerca)"></i>cerca de su media</div>
+          <div class="fila"><i style="background:var(--lo)"></i>por debajo de su media</div>
+          <div class="fila"><i style="background:var(--rio)"></i>sin medición vigente</div>
+        </div>
+        <div id="leyenda-caudal">
+          <div class="fila"><i style="height:7px;background:var(--rio-alto)"></i>unos 5.000 m³/s</div>
+          <div class="fila"><i style="height:4px;background:var(--hi)"></i>unos 600 m³/s</div>
+          <div class="fila"><i style="height:2px;background:var(--rio)"></i>unos 40 m³/s o menos</div>
+        </div>
+        <div class="fila solo-ancho"><i class="represa"></i>represa</div>
+        <div class="fila solo-ancho"><i class="vieja"></i>estación con dato antiguo</div>
+      </div>
+    </div>
 
-        <div id="pie" class="panel">
-          <button type="button" class="enlace" id="btn-tabla" style="display:none">Ver los datos en una tabla</button>
-          <details id="estado-fuentes" class="seccion">
-            <summary id="estado-fuentes-resumen">Estado de fuentes</summary>
-            <div id="estado-fuentes-detalle" class="cuerpo"></div>
-          </details>
-          <details id="estado-qc" class="seccion">
-            <summary id="estado-qc-resumen">Control de calidad</summary>
-            <div id="estado-qc-detalle" class="cuerpo"></div>
-          </details>
-          <p id="diagnostico"></p>
-          <p id="descargo">
-            <button type="button" class="enlace" id="btn-acerca">
-              ⓘ Proyecto independiente · no es un servicio de alertas</button></p>
+    <div id="tiempo" class="marco cargando">
+      <button type="button" id="reproducir"></button>
+      <div>
+        <div class="claves" aria-hidden="true">
+          <span style="--k:var(--hi)">ríos por encima de su media</span>
+          <span style="--k:var(--lo)">por debajo</span>
+        </div>
+        <div id="pista">
+          <svg id="barras" aria-hidden="true"></svg>
+          <input type="range" id="dia" min="0" step="1" aria-label="Día mostrado" />
         </div>
       </div>
     </div>
-  </div>
+
+    <section id="comparacion" tabindex="-1">
+      <h2 class="menor">Caudal frente a la media de cada río</h2>
+      <p class="mut peq">1× es su caudal medio de referencia. Estimado con una estación
+        por río; el cálculo se acota entre 0,05× y 20×.</p>
+      <ul id="ranking"></ul>
+    </section>
+  </main>
+
   <dialog id="acerca">
     <div id="acerca-cab">
       <div>
@@ -705,7 +164,7 @@
     </div>
     <div id="acerca-cuerpo">
       <div class="destacado">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a9a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.3 3.6 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/>
           <path d="M12 9.5v4"/><path d="M12 17.2h.01"/>
         </svg>
@@ -892,7 +351,9 @@
     </div>
   </dialog>
   <div id="tooltip"></div>
-  <div id="fps" class="panel"></div>
+  <div id="fps"></div>
+  <noscript><p style="padding:20px">Cauce necesita JavaScript para dibujar el mapa. Los datos están en
+    <a href="data/estado_actual.json">estado_actual.json</a>.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

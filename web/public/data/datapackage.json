@@ -1649,6 +1649,99 @@
       }
     },
     {
+      "name": "resumen-diario",
+      "path": "resumen_diario.json",
+      "profile": "data-resource",
+      "format": "json",
+      "mediatype": "application/json",
+      "bytes": 63114,
+      "hash": "sha256:894ec06e40599518723d3ec8dddadb09e9274f9e5c2f9c007788f54269df242c",
+      "title": "Resumen diario de caudal por curso",
+      "description": "Para cada día local, el caudal de cada curso con medición vigente expresado como múltiplo de su caudal medio, según el último snapshot publicado ese día.",
+      "sources": [
+        "cauce",
+        "dinagua_wfs",
+        "salto_grande",
+        "ana",
+        "ute"
+      ],
+      "pipeline": "pipeline/build_resumen_diario.py",
+      "classification": [
+        "estimado",
+        "derivado"
+      ],
+      "update_frequency": "cada 2 horas",
+      "temporal_resolution": "diaria (UTC-03:00); ventana móvil de 45 días",
+      "vertical_reference": "No aplica; factores adimensionales de caudal.",
+      "limitations": [
+        "Una sola estación representa el curso completo; no considera tránsito ni afluentes.",
+        "El factor está acotado al intervalo 0,05 a 20.",
+        "Los días sin snapshots se omiten y no se interpolan.",
+        "insumo_clasificacion distingue los caudales observados de los pronosticados."
+      ],
+      "schema": {
+        "fields": [
+          {
+            "name": "clasificacion",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "criterio",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "dias",
+            "type": "object",
+            "nullable": false,
+            "observed_types": [
+              "object"
+            ]
+          },
+          {
+            "name": "estaciones",
+            "type": "object",
+            "nullable": false,
+            "observed_types": [
+              "object"
+            ]
+          },
+          {
+            "name": "generado",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          },
+          {
+            "name": "ventana_dias",
+            "type": "integer",
+            "nullable": false,
+            "observed_types": [
+              "integer"
+            ]
+          },
+          {
+            "name": "zona_horaria",
+            "type": "string",
+            "nullable": false,
+            "observed_types": [
+              "string"
+            ]
+          }
+        ]
+      },
+      "record_count": 7
+    },
+    {
       "name": "series",
       "path": "series.json",
       "profile": "data-resource",

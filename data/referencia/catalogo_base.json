@@ -426,6 +426,31 @@
         "q_medio_uy cubre solo aportes representados por la climatología territorial de Uruguay; el resto conserva HydroRIVERS."
       ]
     },
+    "resumen_diario.json": {
+      "title": "Resumen diario de caudal por curso",
+      "description": "Para cada día local, el caudal de cada curso con medición vigente expresado como múltiplo de su caudal medio, según el último snapshot publicado ese día.",
+      "sources": [
+        "cauce",
+        "dinagua_wfs",
+        "salto_grande",
+        "ana",
+        "ute"
+      ],
+      "pipeline": "pipeline/build_resumen_diario.py",
+      "classification": [
+        "estimado",
+        "derivado"
+      ],
+      "update_frequency": "cada 2 horas",
+      "temporal_resolution": "diaria (UTC-03:00); ventana móvil de 45 días",
+      "vertical_reference": "No aplica; factores adimensionales de caudal.",
+      "limitations": [
+        "Una sola estación representa el curso completo; no considera tránsito ni afluentes.",
+        "El factor está acotado al intervalo 0,05 a 20.",
+        "Los días sin snapshots se omiten y no se interpolan.",
+        "insumo_clasificacion distingue los caudales observados de los pronosticados."
+      ]
+    },
     "series.json": {
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",

@@ -214,7 +214,7 @@ function bloqueCalidad(f: FilaEstacion, estado: Estado, puntos: number, ventana:
 function bloqueHistorico(puntos: number, ventana: number): string {
   return bloque("Contexto histórico",
     `<p class="vacio">Todavía no se puede decir si este valor es habitual para la época del año. ` +
-    `Cauce acumula ${puntos} observación${puntos === 1 ? "" : "es"} de esta estación, pero en una ` +
+    `Cauce acumula ${puntos} ${puntos === 1 ? "observación" : "observaciones"} de esta estación, pero en una ` +
     `ventana de ${ventana} días: para comparar un agosto con otros agostos hacen falta años, ` +
     `no semanas.</p>` +
     `<p class="aclara">Las mediciones históricas 2017–2019 de DINAGUA están identificadas ` +

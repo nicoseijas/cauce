@@ -13,11 +13,7 @@ await page.waitForFunction(
   () => document.getElementById("fps")?.textContent?.includes("fps"),
   { timeout: 30000 },
 );
-await page.click("#creciente-toggle");
-await page.waitForFunction(
-  () => document.getElementById("creciente-toggle")?.textContent === "Modo creciente",
-  { timeout: 30000 },
-);
+await page.click("#btn-capas");
 if (periodo) await page.click(`[data-periodo="${periodo}"]`);
 for (const sel of process.argv.slice(5)) await page.click(sel);
 await new Promise((r) => setTimeout(r, 2500));

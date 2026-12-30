@@ -167,10 +167,14 @@ declarado de organismos, de modo que agregar una estación nueva no reasigne
 los slugs ya publicados. El `estacion_id` funciona como enlace alternativo y
 redirige al slug vigente.
 
-La columna izquierda ordena la lectura como conclusión → mapa → dato. El
-resumen (`web/src/resumen.ts`) responde «¿hay algo que mirar hoy?» antes de
-que el usuario tenga que decodificar la leyenda, y solo enuncia categorías que
-los datos sostienen. El corte entre «dentro de lo habitual» y fuera vive en
+La portada ordena la lectura como conclusión → mapa → comparación. El resumen
+(`web/src/resumen.ts`) responde «¿hay algo que mirar hoy?» antes de que el
+usuario tenga que decodificar la leyenda, y solo enuncia categorías que los
+datos sostienen. La línea de tiempo (`web/src/linea-tiempo.ts`) mueve a la vez
+el titular, el mapa y la lista de ríos con `resumen_diario.json`, que conserva
+el último snapshot de cada día local sin recalcularlo ni rellenar huecos. En un
+día pasado se ocultan las capas que describen el presente (estaciones, lluvia y
+manchas activas). El corte entre «dentro de lo habitual» y fuera vive en
 `CORTE_ANOMALIA` (1,5× y su recíproco, simétrico en escala logarítmica como la
 rampa de color) y lo comparten el resumen y la ficha de estación, para que la
 aplicación no describa tres escalas distintas.
@@ -178,9 +182,9 @@ aplicación no describa tres escalas distintas.
 Dos separaciones deliberadas: el color comunica estado del río y nunca
 antigüedad del dato —la frescura se distingue por relleno y contorno, porque
 verde y amarillo se leen como «normal / precaución» y significan otra cosa—, y
-las capas que el usuario elige responden solo a su casilla, no a que el bloque
-de escenarios esté desplegado. Ese bloque arranca cerrado: sus 2,6 MB de
-manchas se descargan únicamente si alguien las pide.
+las capas del botón «Capas» responden solo a su control. Los escenarios de
+inundación arrancan ocultos para que no se confundan con la situación actual, y
+sus 2,6 MB de manchas se descargan únicamente si alguien las pide.
 
 La página de estación (`web/src/estacion.ts`) se arma en el cliente desde
 `estado_actual.json`, `series.json` y `datapackage.json`. Ese último alimenta
@@ -243,7 +247,7 @@ publica en `validacion_activacion.json`, con esquema v1, unidad por evento
 completo y partición por cuenca. Distingue fluvial, pluvial urbana,
 costera/estuarina y mecanismo mixto; una coincidencia se rotula estimación no
 operativa y nunca autoriza por sí sola una activación. `checksums.sha256` cubre
-los 16 productos, ambos esquemas y el propio catálogo. El workflow operativo
+los 17 productos, ambos esquemas y el propio catálogo. El workflow operativo
 reconstruye catálogo y sumas tras cada actualización; CI ejecuta el modo
 `--check` para detectar deriva.
 

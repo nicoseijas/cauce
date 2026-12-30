@@ -1,17 +1,17 @@
 import maplibregl, { ExpressionSpecification, Map } from "maplibre-gl";
 import type { Estado } from "./estado";
+import { PALETA } from "./paleta";
 type ActivacionLocalidad = NonNullable<Estado["activacion"]>[string];
 
 const CAPAS_TR = ["inund-tr-fill", "inund-tr-line"];
 
-let cargado = false;
 let escenario = 0;
 let activacion: Record<string, ActivacionLocalidad> = {};
 let uteRioNegro: Estado["ute_rio_negro"];
-let factoresCurso: Estado["factores_curso"] = {};
 let avisosLluvia: AvisoLluvia[] = [];
 let coberturaActivacion: Estado["activacion_cobertura"];
 let estadoActualVigente = false;
+let enPresente = true;
 
 // Umbrales orientativos de "lluvia abundante" (del orden de las advertencias
 // meteorológicas de INUMET); son un aviso de atención sobre la cuenca, nunca
@@ -19,7 +19,7 @@ let estadoActualVigente = false;
 const AVISO_MM24 = 50;
 const AVISO_MM72 = 100;
 
-type AvisoLluvia = { clave: string; lugar: string; detalle: string };
+export type AvisoLluvia = { clave: string; lugar: string; detalle: string };
 
 function mm(v: number): string {
   return String(v).replace(".", ",");
@@ -53,6 +53,14 @@ function calcularAvisosLluvia(estado?: Estado): AvisoLluvia[] {
     }
   }
   return avisos;
+}
+
+export function avisosDeLluvia(): AvisoLluvia[] {
+  return avisosLluvia;
+}
+
+export function localidadesActivas(): ActivacionLocalidad[] {
+  return Object.values(activacion).filter((a) => a.periodo_activo > 0);
 }
 
 function nombrePeriodo(p: number): string {
@@ -94,103 +102,57 @@ function resumenTipos(cobertura: NonNullable<Estado["activacion_cobertura"]>): s
     .join(", ");
 }
 
-function resumenAhora(): { html: string; nivel: string; corto: string } {
-  const activas = Object.entries(activacion).filter(([, a]) => a.periodo_activo > 0);
-  const crecidas = Object.entries(factoresCurso)
-    .filter(([, v]) => v.factor >= 2)
-    .sort((a, b) => b[1].factor - a[1].factor);
-
+function resumenActivacion(): string {
+  const activas = localidadesActivas();
   const lineas: string[] = [];
-  let nivel = "verde";
-  let corto = "Estado hídrico disponible";
 
   if (!estadoActualVigente) {
-    nivel = "ambar";
-    corto = "Estado sin actualizar — inundación actual no evaluada";
     lineas.push(
-      `<div class="ahora-linea"><span class="dot ambar"></span><span>` +
+      `<div class="nota">` +
       `No hay un estado reciente. Se muestran los escenarios oficiales ` +
-      `precalculados, pero no se evalúa si están superados ahora.</span></div>`,
+      `precalculados, pero no se evalúa si están superados ahora.</div>`,
     );
   } else if (!coberturaActivacion || coberturaActivacion.habilitadas === 0) {
-    nivel = "ambar";
     const candidatas = coberturaActivacion?.configuradas ?? 0;
     const tipos = coberturaActivacion ? resumenTipos(coberturaActivacion) : "";
     const conEstacion = coberturaActivacion?.con_estacion_superficial ?? 0;
     const conCurso = coberturaActivacion?.con_curso_compatible ?? 0;
-    corto = "Activación automática deshabilitada — sin localidades validadas";
     lineas.push(
-      `<div class="ahora-linea"><span class="dot ambar"></span><span>` +
+      `<div class="nota">` +
       `Activación automática deshabilitada: 0 de ${candidatas} localidades ` +
       `candidatas tienen datum y relación hidráulica completamente validados. ` +
       `No puede afirmarse que ninguna mancha esté superada.` +
       (tipos ? ` Casos separados: ${tipos}.` : "") +
       (candidatas ? ` ${conEstacion} tienen estación superficial y ${conCurso} ` +
         `además coinciden con el curso.` : "") +
-      `</span></div>`,
+      `</div>`,
     );
   } else if (activas.length) {
-    nivel = "roja";
-    corto = `${activas.length} mancha${activas.length > 1 ? "s" : ""} de inundación superada${activas.length > 1 ? "s" : ""}`;
     lineas.push(
-      `<div class="ahora-linea"><span class="dot roja"></span><span class="alerta">` +
-      activas.map(([, a]) =>
-        `⚠ ${a.estacion}: superada la mancha de ${nombrePeriodo(a.periodo_activo)} ` +
+      `<div class="nota alerta">` +
+      activas.map((a) =>
+        `${a.estacion}: superada la mancha de ${nombrePeriodo(a.periodo_activo)} ` +
         `(nivel ${coma(a.nivel)} m)`).join("<br>") +
-      `</span></div>`);
+      `</div>`);
   } else if (!coberturaActivacion.fuente_disponible) {
-    nivel = "ambar";
-    corto = "DINAGUA sin dato apto — inundación actual no evaluada";
     lineas.push(
-      `<div class="ahora-linea"><span class="dot ambar"></span><span>` +
+      `<div class="nota">` +
       `DINAGUA no aporta un dato apto en esta actualización. ` +
-      `No puede afirmarse que ninguna mancha esté superada.</span></div>`,
+      `No puede afirmarse que ninguna mancha esté superada.</div>`,
     );
   } else if (coberturaActivacion.evaluadas < coberturaActivacion.habilitadas) {
-    nivel = "ambar";
-    corto = `${coberturaActivacion.evaluadas} de ${coberturaActivacion.habilitadas} localidades evaluadas`;
     lineas.push(
-      `<div class="ahora-linea"><span class="dot ambar"></span><span>` +
+      `<div class="nota">` +
       `Cobertura parcial: ${coberturaActivacion.evaluadas} de ` +
       `${coberturaActivacion.habilitadas} localidades habilitadas evaluadas. ` +
-      `No se emite un resultado negativo nacional.</span></div>`,
+      `No se emite un resultado negativo nacional.</div>`,
     );
   } else {
-    corto = `Sin manchas superadas entre ${coberturaActivacion.evaluadas} localidades evaluadas`;
     lineas.push(
-      `<div class="ahora-linea"><span class="dot verde"></span><span>` +
+      `<div class="nota">` +
       `Ninguna mancha superada entre las ${coberturaActivacion.evaluadas} ` +
-      `localidades habilitadas y evaluadas.</span></div>`,
+      `localidades habilitadas y evaluadas.</div>`,
     );
-  }
-
-  if (crecidas.length) {
-    if (nivel === "verde") nivel = "ambar";
-    corto += ` · ${crecidas.length} señal${crecidas.length > 1 ? "es" : ""} elevada${crecidas.length > 1 ? "s" : ""}`;
-    const top = crecidas.slice(0, 3).map(([curso, v], i) => {
-      // el factor llega recortado al clamp del pipeline: 20 significa "al menos 20"
-      const fx = v.factor >= 20 ? "≥20" : v.factor.toFixed(1).replace(".", ",");
-      const tipo = v.insumo_clasificacion === "pronosticado" ? "pronóstico" : "observación";
-      const texto = `${curso} ${fx}× (${tipo})`;
-      return i === 0 ? `<strong>${texto}</strong>` : texto;
-    });
-    const resto = crecidas.length > 3 ? ` · +${crecidas.length - 3} más` : "";
-    lineas.push(
-      `<div class="ahora-det"><span class="dot ambar"></span><span>` +
-      `${crecidas.length} curso${crecidas.length > 1 ? "s" : ""} con escala visual elevada: ` +
-      `${top.join(" · ")}${resto} <span style="color:#6a86a1">` +
-      `(estimación aplicada al curso; no prueba inundación)</span></span></div>`);
-  }
-
-  if (avisosLluvia.length) {
-    if (nivel === "verde") nivel = "ambar";
-    corto += ` · lluvia abundante (${avisosLluvia.length})`;
-    lineas.push(
-      `<div class="ahora-det"><span class="dot ambar"></span><span>` +
-      `Lluvia abundante: ` +
-      avisosLluvia.map((a) => `${a.lugar} ${a.detalle}`).join(" · ") +
-      ` — atención en su cuenca ` +
-      `<span style="color:#6a86a1">(no implica inundación)</span></span></div>`);
   }
 
   const proximos = Object.values(activacion)
@@ -199,11 +161,11 @@ function resumenAhora(): { html: string; nivel: string; corto: string } {
     .slice(0, 2);
   for (const a of proximos) {
     lineas.push(
-      `<div class="ahora-det"><span class="dot ambar"></span><span>` +
+      `<div class="nota">` +
       `${a.estacion}: a ${coma(a.proximo!.faltan_m)} m de su mancha de ` +
-      `${nombrePeriodo(a.proximo!.periodo)}</span></div>`);
+      `${nombrePeriodo(a.proximo!.periodo)}</div>`);
   }
-  return { html: lineas.join(""), nivel, corto };
+  return lineas.join("");
 }
 
 const NOMBRES_FUENTE: Record<string, string> = {
@@ -260,7 +222,7 @@ function llenarControlCalidad(estado?: Estado): void {
   const contar = (variable: "nivel" | "caudal", estadoQc: string) =>
     (qc.resumen[variable] as Record<string, number | undefined>)[estadoQc] ?? 0;
   const problemas = qc.incidencias.length;
-  resumen.textContent = `QC v${qc.version}: ${problemas} incidencia${problemas === 1 ? "" : "s"}`;
+  resumen.textContent = `Control de calidad: ${problemas} incidencia${problemas === 1 ? "" : "s"}`;
 
   const filasIncidencia = qc.incidencias.map((i) =>
     `<div class="fuente-fila"><span>${escaparHtml(i.estacion)} · ${i.variable}</span>` +
@@ -278,9 +240,9 @@ function llenarControlCalidad(estado?: Estado): void {
     `${contar("nivel", "dudoso")} dudosos · ${contar("nivel", "rechazado")} rechazados.</div>` +
     `<div>Caudal: ${contar("caudal", "ok")} aptos · ${contar("caudal", "vencido")} vencidos · ` +
     `${contar("caudal", "dudoso")} dudosos · ${contar("caudal", "rechazado")} rechazados.</div>` +
-    (filasIncidencia || `<div style="color:#6a86a1">Sin incidencias dudosas o rechazadas.</div>`) +
-    (vigilancia ? `<div style="margin-top:7px;color:#8fa8bd">Antecedentes que exigen vigilancia reforzada:</div>${vigilancia}` : "") +
-    `<div style="margin-top:7px;color:#6a86a1">No corrige ni interpola valores. ` +
+    (filasIncidencia || `<div style="color:var(--mut)">Sin incidencias dudosas o rechazadas.</div>`) +
+    (vigilancia ? `<div style="margin-top:7px;color:var(--mut)">Antecedentes que exigen vigilancia reforzada:</div>${vigilancia}` : "") +
+    `<div style="margin-top:7px;color:var(--mut)">No corrige ni interpola valores. ` +
     `${escaparHtml(qc.metodo.limitacion)}.</div>`;
 }
 
@@ -288,13 +250,7 @@ function llenarPrevision(): void {
   const det = document.getElementById("creciente-prevision")!;
   if (!uteRioNegro?.dias?.length) return;
   const hoy = uteRioNegro.dias[0];
-  const maxMercedes = uteRioNegro.maximos.find((m) => /Mercedes/.test(m.lugar));
-  document.getElementById("prevision-resumen")!.innerHTML =
-    `Río Negro — pronóstico oficial · horizonte 7 días` +
-    (maxMercedes
-      ? ` <span style="color:#8fa8bd">· Mercedes máx ${coma(maxMercedes.nivel)} m` +
-        ` el ${maxMercedes.fecha.slice(0, 5)}</span>`
-      : "");
+  document.getElementById("prevision-resumen")!.textContent = "Pronóstico del río Negro a 7 días (UTE)";
   const act = uteRioNegro.actualizado
     ? `act. ${uteRioNegro.actualizado.slice(8, 10)}/${uteRioNegro.actualizado.slice(5, 7)} (UTE)`
     : "UTE";
@@ -312,7 +268,7 @@ function llenarPrevision(): void {
     partes.push(`<div>${lugar}: máx previsto ${coma(m.nivel)} m el ${m.fecha.slice(0, 5)}</div>`);
   }
   partes.push(
-    `<div style="color:#6a86a1">Pronóstico determinista · horizonte 7 días · ` +
+    `<div style="color:var(--mut)">Pronóstico determinista · horizonte 7 días · ` +
     `probabilidad e incertidumbre no publicadas por UTE · ${act}</div>`,
   );
   document.getElementById("prevision-detalle")!.innerHTML = partes.join("");
@@ -333,7 +289,7 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
 
   const COLOR_PERIODO: ExpressionSpecification = [
     "step", ["get", "periodo"],
-    "#e05c5c", 11, "#e08a5c", 101, "#e0b95c",
+    PALETA.tr10, 11, PALETA.tr100, 101, PALETA.trExtrema,
   ];
   map.addLayer({
     id: "inund-tr-fill",
@@ -355,21 +311,21 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     type: "fill",
     source: "inund-cri",
     layout: { visibility: "none" },
-    paint: { "fill-color": "#c08bf0", "fill-opacity": 0.16 },
+    paint: { "fill-color": PALETA.registrada, "fill-opacity": 0.16 },
   }, "rios-glow");
   map.addLayer({
     id: "inund-cri",
     type: "line",
     source: "inund-cri",
     layout: { visibility: "none" },
-    paint: { "line-color": "#c08bf0", "line-width": 1, "line-opacity": 0.6 },
+    paint: { "line-color": PALETA.registrada, "line-width": 1, "line-opacity": 0.6 },
   }, "rios-glow");
   map.addLayer({
     id: "drenaje-fill",
     type: "fill",
     source: "drenaje",
     layout: { visibility: "none" },
-    paint: { "fill-color": "#e0a45c", "fill-opacity": 0.25 },
+    paint: { "fill-color": PALETA.drenaje, "fill-opacity": 0.25 },
   }, "rios-glow");
   map.addLayer({
     id: "amenazas",
@@ -378,9 +334,9 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     layout: { visibility: "none" },
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2, 10, 5],
-      "circle-color": "#e0a45c",
+      "circle-color": PALETA.drenaje,
       "circle-opacity": 0.7,
-      "circle-stroke-color": "#0b141d",
+      "circle-stroke-color": PALETA.fondo,
       "circle-stroke-width": 0.8,
     },
   }, "rios-glow");
@@ -389,14 +345,14 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     type: "fill",
     source: "inund-tr",
     filter: filtroActivas(),
-    paint: { "fill-color": "#ff4d4d", "fill-opacity": 0.45 },
+    paint: { "fill-color": PALETA.alerta, "fill-opacity": 0.45 },
   }, "rios-glow");
   map.addLayer({
     id: "inund-activa-line",
     type: "line",
     source: "inund-tr",
     filter: filtroActivas(),
-    paint: { "line-color": "#ff6b6b", "line-width": 2 },
+    paint: { "line-color": PALETA.alerta, "line-width": 2 },
   }, "rios-glow");
 
   const popup = (html: string, lngLat: maplibregl.LngLat) =>
@@ -409,7 +365,7 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     const a = activacion[p.localidad_cod as string];
     const activa = a && a.periodo_activo >= Number(p.periodo);
     const cabecera = activa
-      ? `<span class="alerta">⚠ ACTIVA AHORA</span> — nivel ${a.nivel.toFixed(2)} m en ${a.estacion}<br>`
+      ? `<span class="alerta">Activa ahora</span> — nivel ${a.nivel.toFixed(2)} m en ${a.estacion}<br>`
       : "";
     const incertidumbre = activa
       ? `<span class="aclara">Resultado estimado a partir de una relación ` +
@@ -420,7 +376,7 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
       cabecera +
       `<strong>Mancha de inundación · ${p.tipo_curva}</strong><br>` +
       `${p.curso ?? ""}${p.cota_oficial ? ` · cota ${p.cota_oficial} m` : ""}<br>` +
-      `<span style="color:#8fa8bd">${String(p.fuentes ?? "").slice(0, 120)}</span>` +
+      `<span style="color:var(--mut)">${String(p.fuentes ?? "").slice(0, 120)}</span>` +
       incertidumbre,
       e.lngLat,
     );
@@ -438,7 +394,7 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     popup(
       `<strong>Inundación registrada</strong><br>` +
       `${p.curso ?? ""} · ${p.fecha_evento ?? "fecha s/d"}<br>` +
-      `<span style="color:#8fa8bd">${String(p.fuentes ?? "").slice(0, 120)}</span>`,
+      `<span style="color:var(--mut)">${String(p.fuentes ?? "").slice(0, 120)}</span>`,
       e.lngLat,
     );
   });
@@ -447,7 +403,7 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     if (!p) return;
     popup(
       `<strong>Drenaje urbano · ${p.localidad ?? ""}</strong><br>` +
-      `<span style="color:#8fa8bd">${String(p.descripcion_conflicto ?? "").slice(0, 180)}</span>`,
+      `<span style="color:var(--mut)">${String(p.descripcion_conflicto ?? "").slice(0, 180)}</span>`,
       e.lngLat,
     );
   });
@@ -461,7 +417,7 @@ async function cargarCapas(map: Map, base: string): Promise<void> {
     ].filter(([k]) => Number(p[k]) === 1).map(([, v]) => v);
     popup(
       `<strong>${p.localidad}</strong> (${p.departamento})<br>` +
-      `<span style="color:#8fa8bd">Amenazas identificadas: ${tipos.join(", ") || "s/d"}</span>`,
+      `<span style="color:var(--mut)">Amenazas identificadas: ${tipos.join(", ") || "s/d"}</span>`,
       e.lngLat,
     );
   });
@@ -494,7 +450,7 @@ function crearCapaLluvia(map: Map, estado: Estado): void {
         "#3b566e", 20, "#5a9bd6", 50, "#8f7ce0", 100, "#c46fe0",
       ],
       "circle-opacity": 0.55,
-      "circle-stroke-color": "#cfe0ee",
+      "circle-stroke-color": PALETA.blanco,
       "circle-stroke-width": 1,
     },
   });
@@ -510,7 +466,7 @@ function crearCapaLluvia(map: Map, estado: Estado): void {
       .setHTML(
         `<strong>${p.nombre}</strong> (${fuente})<br>` +
         `lluvia 24 h: ${p.mm24} mm · 72 h: ${p.mm72} mm<br>` +
-        `<span style="color:#8fa8bd">${pie}</span>`)
+        `<span style="color:var(--mut)">${pie}</span>`)
       .addTo(map);
   });
 }
@@ -536,7 +492,7 @@ async function crearCapaCuencasLluvia(map: Map, base: string): Promise<void> {
     type: "fill",
     source: "cuencas-lluvia",
     layout: { visibility: "none" },
-    paint: { "fill-color": "#e8c95a", "fill-opacity": 0.08 },
+    paint: { "fill-color": PALETA.aviso, "fill-opacity": 0.08 },
   }, debajo);
   map.addLayer({
     id: "cuencas-lluvia-line",
@@ -544,7 +500,7 @@ async function crearCapaCuencasLluvia(map: Map, base: string): Promise<void> {
     source: "cuencas-lluvia",
     layout: { visibility: "none" },
     paint: {
-      "line-color": "#e8c95a",
+      "line-color": PALETA.aviso,
       "line-width": 1.6,
       "line-dasharray": [3, 2],
       "line-opacity": 0.8,
@@ -562,15 +518,14 @@ async function crearCapaCuencasLluvia(map: Map, base: string): Promise<void> {
     popup(
       `<strong>Cuenca: ${p.cuenca}</strong><br>` +
       dentro.map((a) => `${a.lugar}: ${a.detalle}`).join("<br>") +
-      `<br><span style="color:#8fa8bd">Aviso de atención por lluvia ` +
+      `<br><span style="color:var(--mut)">Aviso de atención por lluvia ` +
       `abundante. No implica inundación: la lluvia se traduce en caudal y ` +
       `nivel antes que en mancha.</span>`,
       e.lngLat,
     );
   });
 
-  const activo = document.getElementById("creciente")!.classList.contains("activo");
-  aplicarVisibilidad(map, activo);
+  aplicarVisibilidad(map);
 }
 
 function aplicarEscenario(map: Map): void {
@@ -583,19 +538,17 @@ function visibilidad(map: Map, id: string, on: boolean): void {
   map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 }
 
-/** `escenarios` gobierna solo las manchas precalculadas, que pertenecen a ese
- * bloque. Las capas que el usuario elige en «Capas» responden a su casilla y a
- * nada más: si dependieran de tener los escenarios desplegados, marcarlas no
- * haría nada visible. */
-function aplicarVisibilidad(map: Map, escenarios: boolean): void {
+/** Cada capa responde solo a su propio control. Las que describen el presente
+ * se ocultan mientras la línea de tiempo muestra otro día. */
+function aplicarVisibilidad(map: Map): void {
   const conCri = (document.getElementById("chk-cri") as HTMLInputElement).checked;
   const conDre = (document.getElementById("chk-dre") as HTMLInputElement).checked;
-  const conLlu = (document.getElementById("chk-llu") as HTMLInputElement).checked;
+  const conLlu = (document.getElementById("chk-llu") as HTMLInputElement).checked && enPresente;
   const visibles: Record<string, boolean> = {
-    "inund-tr-fill": escenarios,
-    "inund-tr-line": escenarios,
-    "inund-activa": escenarios,
-    "inund-activa-line": escenarios,
+    "inund-tr-fill": escenario > 0,
+    "inund-tr-line": escenario > 0,
+    "inund-activa": enPresente,
+    "inund-activa-line": enPresente,
     "inund-cri": conCri,
     "inund-cri-fill": conCri,
     "drenaje-fill": conDre,
@@ -609,6 +562,12 @@ function aplicarVisibilidad(map: Map, escenarios: boolean): void {
   }
 }
 
+export function fijarPresente(map: Map, presente: boolean): void {
+  if (enPresente === presente) return;
+  enPresente = presente;
+  aplicarVisibilidad(map);
+}
+
 export function setupCreciente(
   map: Map,
   base: string,
@@ -620,56 +579,47 @@ export function setupCreciente(
   coberturaActivacion = estado?.activacion_cobertura;
   activacion = estadoActual?.activacion ?? {};
   uteRioNegro = estadoActual?.ute_rio_negro;
-  factoresCurso = estadoActual?.factores_curso ?? {};
   avisosLluvia = calcularAvisosLluvia(estadoActual);
   if (estadoActual) crearCapaLluvia(map, estadoActual);
   void crearCapaCuencasLluvia(map, base);
-  const panel = document.getElementById("creciente")!;
-  const toggle = document.getElementById("creciente-toggle")!;
-  const titulo = document.getElementById("creciente-titulo")!;
-  const opciones = document.getElementById("creciente-opciones")!;
+  const grupo = document.getElementById("escenarios")!;
+  const aviso = document.getElementById("escenarios-estado")!;
+  const avisoBase = aviso.textContent;
 
-  const ahora = resumenAhora();
-  document.getElementById("creciente-estado")!.innerHTML = ahora.html;
-  document.getElementById("hoja-resumen")!.textContent = ahora.corto;
-  document.getElementById("hoja-dot")!.className = `dot ${ahora.nivel}`;
+  document.getElementById("creciente-estado")!.innerHTML = resumenActivacion();
   llenarFuentes(estado);
   llenarControlCalidad(estado);
   llenarPrevision();
 
-  const asegurarCapas = async (): Promise<void> => {
-    if (cargado) return;
-    cargado = true;
-    const rotulo = titulo.textContent;
-    titulo.textContent = "Cargando…";
-    await cargarCapas(map, base);
-    titulo.textContent = rotulo;
+  // Son 2,6 MB: se descargan solo si alguien pide una capa que los usa.
+  let carga: Promise<void> | null = null;
+  const actualizar = async (): Promise<void> => {
+    aviso.textContent = "Cargando las manchas…";
+    try {
+      carga ??= cargarCapas(map, base);
+      await carga;
+    } catch {
+      carga = null;
+      aviso.textContent = "No se pudieron cargar las capas. Volvé a elegirlas para reintentar.";
+      return;
+    }
+    aviso.textContent = avisoBase;
     aplicarEscenario(map);
+    aplicarVisibilidad(map);
   };
 
-  toggle.addEventListener("click", async () => {
-    const activo = panel.classList.toggle("activo");
-    opciones.style.display = activo ? "block" : "none";
-    if (activo) await asegurarCapas();
-    if (map.getLayer("inund-tr-fill")) aplicarVisibilidad(map, activo);
-  });
-
-  for (const btn of Array.from(opciones.querySelectorAll<HTMLButtonElement>("[data-periodo]"))) {
+  const botones = Array.from(grupo.querySelectorAll<HTMLButtonElement>("[data-periodo]"));
+  for (const btn of botones) {
     btn.addEventListener("click", () => {
       escenario = Number(btn.dataset.periodo);
-      for (const b of Array.from(opciones.querySelectorAll("[data-periodo]"))) {
-        b.classList.toggle("sel", b === btn);
-      }
-      if (cargado) aplicarEscenario(map);
+      for (const b of botones) b.setAttribute("aria-pressed", String(b === btn));
+      void actualizar();
     });
   }
-  for (const id of ["chk-cri", "chk-dre", "chk-llu"]) {
-    (document.getElementById(id) as HTMLInputElement).addEventListener("change", async () => {
-      await asegurarCapas();
-      aplicarVisibilidad(map, panel.classList.contains("activo"));
-    });
+  for (const id of ["chk-cri", "chk-dre"]) {
+    document.getElementById(id)!.addEventListener("change", () => void actualizar());
   }
+  document.getElementById("chk-llu")!.addEventListener("change", () => aplicarVisibilidad(map));
 
-  // Cerrado al abrir: la conclusión del día la da el resumen, y así las capas
-  // de inundación (2,6 MB) solo se descargan si alguien las pide.
+  if (localidadesActivas().length) void actualizar();
 }

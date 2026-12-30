@@ -1,94 +1,165 @@
-/** Resumen de situación: la conclusión antes del mapa.
+/** Situación en palabras: la conclusión antes del mapa.
  *
- * Responde «¿hay algo que mirar hoy?» sin obligar a decodificar la leyenda.
- * Solo enuncia categorías que los datos sostienen: si ningún curso tiene
- * escala vigente, lo dice en vez de mostrar tres ceros.
+ * Solo enuncia lo que los datos sostienen: un día sin datos se dice, y un
+ * estado vencido se redacta en pasado.
  */
 
 import {
-  categoriaAnomalia,
-  fuentesConProblemas,
-  CORTE_ANOMALIA,
+  antiguedadEstadoHoras,
   estadoVigente,
+  fuentesConProblemas,
   redondearHoras,
-  type CategoriaAnomalia,
   type Estado,
-  type FilaEstacion,
+  type EstacionINA,
 } from "./estado";
-
-/** Una observación deja de describir el presente pasado este plazo. */
-const FRESCURA_RECIENTE_H = 24;
-
-export type Conteos = {
-  recientes: number;
-  total: number;
-  porCategoria: Record<CategoriaAnomalia, number>;
-  cursosConEscala: number;
-};
-
-export function contar(estado: Estado, filas: FilaEstacion[]): Conteos {
-  const porCategoria: Record<CategoriaAnomalia, number> = { encima: 0, habitual: 0, debajo: 0 };
-  const factores = Object.values(estado.factores_curso ?? {});
-  for (const f of factores) porCategoria[categoriaAnomalia(f.factor)]++;
-  return {
-    recientes: filas.filter((f) => f.frescura != null && f.frescura <= FRESCURA_RECIENTE_H).length,
-    total: filas.length,
-    porCategoria,
-    cursosConEscala: factores.length,
-  };
-}
-
-const FILAS: { clave: CategoriaAnomalia; signo: string; texto: string }[] = [
-  { clave: "encima", signo: "↑", texto: "por encima de lo habitual" },
-  { clave: "habitual", signo: "≈", texto: "dentro de lo habitual" },
-  { clave: "debajo", signo: "↓", texto: "por debajo de lo habitual" },
-];
+import { avisosDeLluvia, localidadesActivas } from "./creciente";
+import { contarCursos, fechaLarga, type FactorDiario } from "./resumen-diario";
 
 function escapar(t: string): string {
   return t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-export function pintarResumen(
-  contenedor: HTMLElement,
-  estado: Estado,
-  filas: FilaEstacion[],
-): void {
-  const c = contar(estado, filas);
+const num = (v: number, decimales: number) => v.toLocaleString("es-UY", {
+  minimumFractionDigits: decimales, maximumFractionDigits: decimales,
+});
+
+function enumerar(nombres: string[]): string {
+  if (nombres.length < 2) return nombres.join("");
+  const ultimo = nombres[nombres.length - 1];
+  return `${nombres.slice(0, -1).join(", ")} ${/^h?i/i.test(ultimo) ? "e" : "y"} ${ultimo}`;
+}
+
+export function pintarSello(estado: Estado | null): void {
+  const sello = document.getElementById("sello")!;
+  const horas = estado && antiguedadEstadoHoras(estado);
+  if (!estado || horas == null) {
+    sello.className = "vencido";
+    sello.textContent = "Sin archivo de estado: se muestran valores de referencia";
+    return;
+  }
+  const fecha = new Date(estado.generado).toLocaleString("es-UY", {
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+    timeZone: "America/Montevideo",
+  });
   const vigente = estadoVigente(estado);
-  const antiguedad = (Date.now() - new Date(estado.generado).getTime()) / 3_600_000;
+  sello.className = vigente ? "" : "vencido";
+  sello.innerHTML = vigente
+    ? `Actualizado el <b>${escapar(fecha)}</b>`
+    : `Sin actualizar desde hace <b>${escapar(redondearHoras(horas))}</b>`;
+}
 
-  const cobertura =
-    `<p class="cobertura"><span class="cifra">${c.recientes}</span> de ${c.total} ` +
-    `estaciones con dato de las últimas ${FRESCURA_RECIENTE_H} h</p>`;
+export function pintarTitular(opts: {
+  fecha: string;
+  cursos: Record<string, FactorDiario> | null;
+  esPresente: boolean;
+  inicio: { fecha: string; cursos: Record<string, FactorDiario> };
+}): void {
+  const titular = document.getElementById("titular")!;
+  const subtitulo = document.getElementById("subtitulo")!;
+  const { fecha, cursos, esPresente, inicio } = opts;
+  if (!cursos) {
+    titular.textContent = `Sin datos del ${fechaLarga(fecha)}`;
+    subtitulo.textContent =
+      "Cauce no registró ningún estado ese día. El hueco no se rellena con estimaciones.";
+    return;
+  }
+  const n = contarCursos(cursos);
+  const verbo = esPresente ? "están" : "estaban";
+  if (n.total === 0) {
+    titular.textContent = "Ningún río tiene una medición vigente para comparar con su media";
+  } else if (n.encima === 0 && n.debajo === 0) {
+    titular.textContent = `Los ríos medidos ${verbo} cerca de su caudal medio`;
+  } else if (n.encima === n.debajo) {
+    titular.textContent =
+      `${n.encima} de ${n.total} ríos medidos ${verbo} por encima de su caudal medio y otros tantos, por debajo`;
+  } else {
+    const encima = n.encima > n.debajo;
+    titular.textContent =
+      `${encima ? n.encima : n.debajo} de ${n.total} ríos medidos ${verbo} ` +
+      `por ${encima ? "encima" : "debajo"} de su caudal medio`;
+  }
+  if (esPresente) {
+    const i = contarCursos(inicio.cursos);
+    subtitulo.textContent =
+      `El ${fechaLarga(inicio.fecha)} había ${i.encima} por encima y ${i.debajo} por debajo, ` +
+      `de ${i.total}. Mové la línea de tiempo para ver el cambio.`;
+  } else {
+    subtitulo.textContent = `Situación del ${fechaLarga(fecha)}. No describe el presente.`;
+  }
+}
 
-  const cursos = c.cursosConEscala
-    ? `<ul class="categorias">${FILAS.filter((f) => c.porCategoria[f.clave] > 0).map((f) =>
-        `<li class="${f.clave}"><span class="signo">${f.signo}</span>` +
-        `<span class="cifra">${c.porCategoria[f.clave]}</span> ${escapar(f.texto)}</li>`,
-      ).join("")}</ul>` +
-      `<p class="aclara">Sobre los ${c.cursosConEscala} cursos con medición vigente asociada. ` +
-      `«Habitual» es entre ${(1 / CORTE_ANOMALIA).toFixed(2)}× y ${CORTE_ANOMALIA}× su caudal ` +
-      `medio de referencia: una convención de Cauce, no un umbral oficial.</p>`
-    : `<p class="aclara">Ningún curso tiene hoy una medición vigente que permita ` +
-      `compararlo con su caudal habitual.</p>`;
+const ICONO = {
+  alerta: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5.500 1h7L17 5.500v7L12.500 17h-7L1 12.500v-7z" fill="var(--bad)"/><path d="M9 4.500V10M9 12.600v.6" stroke="var(--bg)" stroke-width="2"/></svg>',
+  aviso: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1l8.500 15.500H.5z" fill="var(--warn)"/><path d="M9 6.500v5M9 13.500v1" stroke="var(--bg)" stroke-width="2"/></svg>',
+  agua: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1c4 5 5.500 7 5.500 10a5.500 5.500 0 0 1-11 0C3.500 8 5 6 9 1z" fill="var(--hi)"/></svg>',
+  dato: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--mut)" stroke-width="2"/></svg>',
+};
 
-  // La advertencia vive donde se lee el estado, no como etiqueta junto al
-  // título: ahí decía «parcial» sin decir parcial de qué.
-  const caidas = fuentesConProblemas(estado);
-  const dudosas = estado.control_calidad?.incidencias?.length ?? 0;
-  const avisos = [
-    caidas.length ? `sin dato reciente de ${caidas.length} fuente${caidas.length > 1 ? "s" : ""}` : "",
-    dudosas ? `${dudosas} observación${dudosas > 1 ? "es" : ""} en revisión` : "",
-  ].filter(Boolean);
+type Item = { icono: keyof typeof ICONO; titulo: string; detalle: string };
 
-  contenedor.innerHTML =
-    `<h2 class="titulo-bloque">Ahora</h2>` +
-    cobertura + cursos +
-    (avisos.length ? `<p class="avisos">⚠ ${escapar(avisos.join(" · "))}</p>` : "") +
-    `<p class="sello ${vigente ? "" : "vencido"}">` +
-    (vigente
-      ? `Actualizado hace ${escapar(redondearHoras(antiguedad))}`
-      : `Sin actualizar desde hace ${escapar(redondearHoras(antiguedad))}: ` +
-        `no describe la situación actual`) +
-    `</p>`;
+const diaDe = (iso: string) => fechaLarga(
+  new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Montevideo" }));
+
+function puertos(estado: Estado): Item[] {
+  const aptos = (estado.ina?.estaciones ?? []).filter((e) => e.qc_nivel?.estado === "ok");
+  const evacuacion = aptos.filter((e) => e.evacuacion != null && e.nivel >= e.evacuacion);
+  const alerta = aptos.filter((e) =>
+    e.alerta != null && e.nivel >= e.alerta && !evacuacion.includes(e));
+  const item = (lista: EstacionINA[], nivel: string, icono: Item["icono"]): Item[] =>
+    lista.length ? [{
+      icono,
+      titulo: enumerar(lista.map((e) => e.nombre)),
+      detalle: `Sobre el nivel de ${nivel} en Argentina, observado el ${diaDe(lista[0].nivel_fecha)}`,
+    }] : [];
+  return [...item(evacuacion, "evacuación", "alerta"), ...item(alerta, "alerta", "aviso")];
+}
+
+/** Lo más relevante del estado vigente, de lo más grave a lo contextual. */
+export function pintarQueMirar(estado: Estado): void {
+  const items: Item[] = localidadesActivas().map((a) => ({
+    icono: "alerta",
+    titulo: `${a.estacion}: nivel sobre una mancha de inundación`,
+    detalle: `Estimado con un nivel de ${num(a.nivel, 2)} m. No es un aviso oficial`,
+  }));
+  items.push(...puertos(estado));
+
+  const lluvia = avisosDeLluvia();
+  if (lluvia.length) {
+    items.push({
+      icono: "agua",
+      titulo: `Lluvia abundante en ${enumerar(lluvia.map((a) => a.lugar.split(" — ")[0]))}`,
+      detalle: `${lluvia[0].detalle}. La lluvia sola no implica inundación`,
+    });
+  }
+  const mercedes = estado.ute_rio_negro?.maximos.find((m) => /Mercedes/.test(m.lugar));
+  if (mercedes) {
+    items.push({
+      icono: "agua",
+      titulo: `Mercedes: máximo previsto de ${num(mercedes.nivel, 2)}\u00a0m`,
+      detalle: `Pronóstico de UTE para el ${mercedes.fecha.slice(0, 5)}, sin margen de error publicado`,
+    });
+  }
+  const salto = estado.salto_grande;
+  const saltoVigente = estado.estaciones.some((e) => e.id === -1 && e.qc_caudal?.estado === "ok");
+  if (salto?.vertido != null && salto.total > 0 && saltoVigente) {
+    items.push({
+      icono: "agua",
+      titulo: `Salto Grande suelta ${num(salto.total, 0)} m³/s`,
+      detalle: `El ${num((salto.vertido / salto.total) * 100, 0)} % sale por el vertedero`,
+    });
+  }
+  const nivel = estado.control_calidad?.resumen.nivel;
+  const caidas = fuentesConProblemas(estado).length;
+  if (nivel) {
+    items.push({
+      icono: "dato",
+      titulo: `${nivel.ok ?? 0} estaciones con nivel vigente`,
+      detalle: `Otras ${nivel.vencido ?? 0} tienen datos antiguos` +
+        (caidas ? `, y ${caidas === 1 ? "una fuente no tiene" : `${caidas} fuentes no tienen`} datos recientes` : ""),
+    });
+  }
+  document.getElementById("mirar")!.innerHTML = items.map((i) =>
+    `<li>${ICONO[i.icono]}<b>${escapar(i.titulo)}</b><p class="mut peq">${escapar(i.detalle)}</p></li>`,
+  ).join("");
+  document.getElementById("hoy")!.hidden = false;
 }

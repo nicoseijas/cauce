@@ -7,23 +7,33 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { FlowLayer } from "./flow-layer";
 import {
   aplicarFactores,
-  antiguedadEstadoHoras,
   cargarEstado,
   cargarSeries,
   estadoVigente,
   estacionesComoGeoJSON,
   filasEstaciones,
-  fuentesConProblemas,
   redondearHoras,
+  CORTE_ANOMALIA,
   type Estado,
   type FilaEstacion,
   type SeriePuntos,
 } from "./estado";
-import { setupCreciente } from "./creciente";
+import { fijarPresente, setupCreciente } from "./creciente";
 import { setupTabla } from "./tabla";
 import { setupBuscador, type Entidad } from "./buscador";
 import { montarPanelEstacion } from "./estacion";
-import { pintarResumen } from "./resumen";
+import { pintarQueMirar, pintarSello, pintarTitular } from "./resumen";
+import { setupLineaTiempo } from "./linea-tiempo";
+import { pintarRanking } from "./ranking";
+import {
+  cargarResumenDiario,
+  fechaLarga,
+  nombreCurso,
+  textoFactor,
+  type FactorDiario,
+  type ResumenDiario,
+} from "./resumen-diario";
+import { PALETA } from "./paleta";
 import {
   construirIndice,
   crearEnrutador,
@@ -35,26 +45,15 @@ import {
 
 const BASE = import.meta.env.BASE_URL;
 
-const NOMBRE_FUENTE: Record<string, string> = {
-  dinagua_wfs: "DINAGUA",
-  salto_grande: "Salto Grande",
-  inumet_lluvia: "INUMET",
-  inia_lluvia: "INIA",
-  ina: "INA",
-  ute_rio_negro: "UTE",
-  ana: "ANA",
-  sohma: "SOHMA",
-};
-
 const ESCALA_LOG_Q: ExpressionSpecification = [
   "ln", ["+", 1, ["coalesce", ["get", "DIS_AV_CMS"], 0]],
 ];
 
 const COLOR_CAUDAL: ExpressionSpecification = [
   "interpolate", ["linear"], ESCALA_LOG_Q,
-  0, "#1d4460",
-  4, "#2e6f9e",
-  8, "#57a8d8",
+  0, PALETA.rio,
+  4, PALETA.encima,
+  8, PALETA.rioAlto,
 ];
 
 const OPACIDAD_GLOW: ExpressionSpecification = [
@@ -62,17 +61,55 @@ const OPACIDAD_GLOW: ExpressionSpecification = [
   3.5, 0, 5.5, 0.10, 8, 0.28,
 ];
 
-const ES_PANTALLA_CHICA = window.matchMedia("(max-width: 640px)").matches;
-const VISTA_INICIAL = {
-  center: [-56.0, -32.7] as [number, number],
-  zoom: ES_PANTALLA_CHICA ? 6.3 : 8,
-};
+/** Caudal medio del curso, sin escalar: el grosor no debe variar con el día. */
+const ESCALA_LOG_MEDIA: ExpressionSpecification = [
+  "ln", ["+", 1, ["coalesce", ["get", "DIS_MEDIO"], ["get", "DIS_AV_CMS"], 0]],
+];
+
+const FACTOR_DEL_DIA: ExpressionSpecification = ["feature-state", "factor"];
+const SIN_FACTOR: ExpressionSpecification = ["==", ["coalesce", FACTOR_DEL_DIA, 0], 0];
+
+function colorPorFactor(factor: ExpressionSpecification): ExpressionSpecification {
+  return [
+    "case",
+    [">=", factor, CORTE_ANOMALIA], PALETA.encima,
+    ["<=", factor, 1 / CORTE_ANOMALIA], PALETA.debajo,
+    PALETA.cerca,
+  ];
+}
+
+const COLOR_ANOMALIA: ExpressionSpecification = [
+  "case", SIN_FACTOR, PALETA.rio, colorPorFactor(["number", FACTOR_DEL_DIA, 1]),
+];
+
+const anchoRios = (escala: ExpressionSpecification, realce: ExpressionSpecification | number) => [
+  "interpolate", ["exponential", 1.6], ["zoom"],
+  5, ["*", realce, ["interpolate", ["linear"], escala, 0, 0.3, 4, 1.2, 8, 3.5]],
+  12, ["*", realce, ["interpolate", ["linear"], escala, 0, 1.5, 4, 6, 8, 18]],
+] as unknown as ExpressionSpecification;
+
+const ANCHO_CAUDAL = anchoRios(ESCALA_LOG_Q, 1);
+const ANCHO_ANOMALIA = anchoRios(ESCALA_LOG_MEDIA, ["case", SIN_FACTOR, 1, 1.8]);
+
+const URUGUAY: [[number, number], [number, number]] = [[-58.6, -35.0], [-53.1, -30.05]];
+const ES_TACTIL_ANGOSTA = window.matchMedia("(max-width: 760px)").matches;
+const MARGEN = ES_TACTIL_ANGOSTA
+  ? { top: 64, right: 12, bottom: 116, left: 12 }
+  : { top: 24, right: 24, bottom: 24, left: 24 };
 
 const map = new maplibregl.Map({
   container: "map",
   hash: true,
-  ...VISTA_INICIAL,
-  minZoom: 5,
+  bounds: URUGUAY,
+  fitBoundsOptions: { padding: MARGEN },
+  // En el teléfono el mapa va dentro de una página que se desplaza.
+  cooperativeGestures: ES_TACTIL_ANGOSTA,
+  locale: {
+    "CooperativeGesturesHandler.WindowsHelpText": "Usá Ctrl + rueda para acercar el mapa",
+    "CooperativeGesturesHandler.MacHelpText": "Usá ⌘ + rueda para acercar el mapa",
+    "CooperativeGesturesHandler.MobileHelpText": "Usá dos dedos para mover el mapa",
+  },
+  minZoom: 4.5,
   maxZoom: 13,
   dragRotate: false,
   pitchWithRotate: false,
@@ -81,12 +118,14 @@ const map = new maplibregl.Map({
   attributionControl: false,
   style: {
     version: 8,
-    // glyphs autoalojados (Open Sans, Apache-2.0): la URL debe ser absoluta
+    // glyphs autoalojados (Open Sans, Apache-2.0): la URL debe ser absoluta.
+    // Un rótulo con un carácter fuera de los rangos alojados borra toda su capa.
     glyphs: `${new URL(BASE, location.href).href}fonts/{fontstack}/{range}.pbf`,
     sources: {
       departamentos: { type: "geojson", data: `${BASE}data/departamentos_uy.geojson` },
       vecinos: { type: "geojson", data: `${BASE}data/vecinos.geojson` },
-      red: { type: "geojson", data: `${BASE}data/red_uy.geojson` },
+      // promoteId permite colorear un curso por día sin recargar la red
+      red: { type: "geojson", data: `${BASE}data/red_uy.geojson`, promoteId: "nombre" },
       // tramos fusionados por curso: las etiquetas en línea necesitan
       // features largas (los tramos sueltos no alcanzan para un nombre)
       "red-nombres": { type: "geojson", data: `${BASE}data/red_nombres.geojson` },
@@ -94,30 +133,30 @@ const map = new maplibregl.Map({
       capitales: { type: "geojson", data: `${BASE}data/capitales.geojson` },
     },
     layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#08101a" } },
+      { id: "bg", type: "background", paint: { "background-color": PALETA.fondo } },
       {
         id: "vecinos",
         type: "fill",
         source: "vecinos",
-        paint: { "fill-color": "#152230" },
+        paint: { "fill-color": PALETA.vecinos },
       },
       {
         id: "vecinos-limite",
         type: "line",
         source: "vecinos",
-        paint: { "line-color": "#2a3d50", "line-width": 0.8 },
+        paint: { "line-color": PALETA.costa, "line-width": 0.8 },
       },
       {
         id: "tierra",
         type: "fill",
         source: "departamentos",
-        paint: { "fill-color": "#182634" },
+        paint: { "fill-color": PALETA.tierra },
       },
       {
         id: "limites",
         type: "line",
         source: "departamentos",
-        paint: { "line-color": "#233444", "line-width": 0.6 },
+        paint: { "line-color": PALETA.costa, "line-width": 0.6 },
       },
       {
         id: "rios-glow",
@@ -125,7 +164,7 @@ const map = new maplibregl.Map({
         source: "red",
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": "#6fc0f2",
+          "line-color": PALETA.encima,
           "line-opacity": OPACIDAD_GLOW,
           "line-width": [
             "interpolate", ["exponential", 1.6], ["zoom"],
@@ -146,11 +185,7 @@ const map = new maplibregl.Map({
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": COLOR_CAUDAL,
-          "line-width": [
-            "interpolate", ["exponential", 1.6], ["zoom"],
-            5, ["interpolate", ["linear"], ESCALA_LOG_Q, 0, 0.3, 4, 1.2, 8, 3.5],
-            12, ["interpolate", ["linear"], ESCALA_LOG_Q, 0, 1.5, 4, 6, 8, 18],
-          ],
+          "line-width": ANCHO_CAUDAL,
           "line-opacity": 0.9,
         },
       },
@@ -161,7 +196,7 @@ const map = new maplibregl.Map({
         layout: { "line-cap": "round", "line-join": "round" },
         filter: ["==", ["get", "codigo5"], -1],
         paint: {
-          "line-color": "#ffd75e",
+          "line-color": PALETA.blanco,
           "line-width": [
             "interpolate", ["exponential", 1.6], ["zoom"],
             5, ["interpolate", ["linear"], ESCALA_LOG_Q, 0, 1, 4, 2, 8, 4.5],
@@ -206,8 +241,8 @@ const map = new maplibregl.Map({
           "symbol-spacing": 300,
         },
         paint: {
-          "text-color": "#a9c9e2",
-          "text-halo-color": "#0b141d",
+          "text-color": PALETA.texto,
+          "text-halo-color": PALETA.tierra,
           "text-halo-width": 1.4,
         },
       }))),
@@ -218,9 +253,9 @@ const map = new maplibregl.Map({
         minzoom: 6,
         paint: {
           "circle-radius": ["case", ["==", ["get", "capital_pais"], 1], 4, 2.5],
-          "circle-color": "#c9d6e2",
+          "circle-color": PALETA.blanco,
           "circle-opacity": 0.85,
-          "circle-stroke-color": "#0b141d",
+          "circle-stroke-color": PALETA.tierra,
           "circle-stroke-width": 1,
         },
       },
@@ -242,8 +277,8 @@ const map = new maplibregl.Map({
           "symbol-sort-key": ["*", -1, ["get", "pob"]],
         },
         paint: {
-          "text-color": "#d8e2ec",
-          "text-halo-color": "#0b141d",
+          "text-color": PALETA.blanco,
+          "text-halo-color": PALETA.tierra,
           "text-halo-width": 1.3,
         },
       },
@@ -261,10 +296,10 @@ const map = new maplibregl.Map({
           "text-padding": 6,
         },
         paint: {
-          "text-color": "#46617a",
-          "text-halo-color": "#0b141d",
+          "text-color": PALETA.texto,
+          "text-halo-color": PALETA.tierra,
           "text-halo-width": 1,
-          "text-opacity": 0.8,
+          "text-opacity": 0.55,
         },
       },
     ],
@@ -295,15 +330,16 @@ class ControlesMapa implements maplibregl.IControl {
       const b = document.createElement("button");
       b.type = "button";
       b.title = titulo;
+      b.setAttribute("aria-label", titulo);
       b.innerHTML = contenido;
-      b.style.font = "18px/1 system-ui, sans-serif";
+      b.style.font = "20px/1 var(--letra)";
       b.addEventListener("click", accion);
       div.appendChild(b);
     };
     boton("+", "Acercar", () => m.zoomIn());
     boton("−", "Alejar", () => m.zoomOut());
     boton(ICONO_CASA, "Volver a la vista de Uruguay", () =>
-      m.flyTo({ ...VISTA_INICIAL, bearing: 0, pitch: 0 }));
+      m.fitBounds(URUGUAY, { padding: MARGEN }));
     return div;
   }
   onRemove(): void {}
@@ -318,16 +354,30 @@ if (!new URLSearchParams(location.search).has("debug")) {
   fpsEl.style.display = "none";
 }
 
-document.getElementById("hoja-barra")!.addEventListener("click", () => {
-  document.getElementById("hoja")!.classList.toggle("abierta");
-});
-
 const acerca = document.getElementById("acerca") as HTMLDialogElement;
-document.getElementById("btn-acerca")!.addEventListener("click", () => acerca.showModal());
+for (const id of ["btn-acerca", "btn-canales"]) {
+  document.getElementById(id)!.addEventListener("click", () => acerca.showModal());
+}
 document.getElementById("acerca-cerrar")!.addEventListener("click", () => acerca.close());
 acerca.addEventListener("click", (e) => {
   if (e.target === acerca) acerca.close();
 });
+
+const btnCapas = document.getElementById("btn-capas")!;
+const panelCapas = document.getElementById("capas-panel")!;
+function alternarCapas(abrir: boolean): void {
+  panelCapas.hidden = !abrir;
+  btnCapas.setAttribute("aria-expanded", String(abrir));
+}
+btnCapas.addEventListener("click", () => alternarCapas(panelCapas.hidden));
+document.getElementById("capas")!.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape") return;
+  alternarCapas(false);
+  btnCapas.focus();
+});
+
+/** Día que muestra la línea de tiempo cuando no es el presente. */
+let diaPasado: { fecha: string; cursos: Record<string, FactorDiario> } | null = null;
 
 function formatoCaudal(q: number): string {
   if (q >= 100) return `${Math.round(q).toLocaleString("es-UY")} m³/s`;
@@ -342,22 +392,29 @@ function mostrarTooltip(f: MapGeoJSONFeature, x: number, y: number): void {
   // referencia sin escalar es el que se puede citar como dato.
   const qMedio = Number(f.properties.DIS_MEDIO) || q;
   const factor = f.properties.factor as number | undefined;
-  const fx = factor && factor >= 20 ? "≥20" : factor?.toFixed(1);
+  const fx = factor ? textoFactor(factor) : "";
   const nacional = f.properties.q_medio_uy != null;
   const referencia = nacional ? "climatología DINAGUA" : "modelo HydroRIVERS";
   const tipoInsumo = String(f.properties.insumo_clasificacion ?? "sin clasificar");
   const horas = Number(f.properties.factor_horas);
   const edad = Number.isFinite(horas) ? ` · hace ${redondearHoras(horas)}` : "";
-  const linea = factor
-    ? `${fx}× su caudal de referencia<br>` +
+  const pasado = diaPasado?.cursos[nombre];
+  const linea = diaPasado
+    ? pasado
+      ? `${textoFactor(pasado.factor)} su caudal de referencia el ${fechaLarga(diaPasado.fecha)}<br>` +
+        `<span class="aclara">Estimado con ${pasado.estacion} (insumo ${pasado.insumo_clasificacion}). ` +
+        `No es un caudal medido en este tramo.</span>`
+      : `sin medición vigente el ${fechaLarga(diaPasado.fecha)}`
+    : factor
+    ? `${fx} su caudal de referencia<br>` +
       `<span class="q">referencia ${formatoCaudal(qMedio)} · ${referencia}</span>` +
       `<br><span class="aclara">Escala visual derivada de ${f.properties.estacion_factor}` +
       `${edad} (insumo ${tipoInsumo}). No es un caudal medido en este tramo.</span>`
     : `caudal medio de referencia ${formatoCaudal(q)} · ${referencia}`;
-  tooltip.innerHTML = `<strong>${nombre}</strong><br><span class="q">${linea}</span>`;
+  tooltip.innerHTML = `<strong>${nombreCurso(nombre)}</strong><br><span class="q">${linea}</span>`;
   tooltip.style.display = "block";
-  tooltip.style.left = `${x + 14}px`;
-  tooltip.style.top = `${y + 14}px`;
+  tooltip.style.left = `${Math.min(x + 14, innerWidth - tooltip.offsetWidth - 8)}px`;
+  tooltip.style.top = `${Math.min(y + 14, innerHeight - tooltip.offsetHeight - 8)}px`;
 }
 
 /** Lo que el popup necesita, ya aplanado: llega de las propiedades del
@@ -417,7 +474,7 @@ function lineaMedicion(
       `pero no se usa en cálculos ni alertas.</span>`;
   }
   if (estado === "dudoso") {
-    return `<span style="color:#e8c95a">${medida} — en revisión QC</span>` +
+    return `<span style="color:var(--warn)">${medida} — en revisión QC</span>` +
       `<span class="aclara">${rotulosQC(codigos)}. No se usa en resultados derivados.</span>`;
   }
   if (estado === "vencido") {
@@ -450,15 +507,15 @@ function popupEstacion(e: EstacionPopup): string {
   const nivelApto = e.qc_nivel_estado == null || e.qc_nivel_estado === "ok";
   if (e.alerta != null && e.nivel != null && nivelApto) {
     if (e.evacuacion != null && e.nivel >= e.evacuacion) {
-      filas.push(`<span class="alerta">⚠ nivel de evacuación superado</span>`);
+      filas.push(`<span class="alerta">nivel de evacuación superado</span>`);
     } else if (e.nivel >= e.alerta) {
-      filas.push(`<span class="alerta">⚠ nivel de alerta superado</span>`);
+      filas.push(`<span class="alerta">nivel de alerta superado</span>`);
     }
   }
 
   if (e.slug) {
     filas.push(
-      `<button type="button" class="ver-estacion" data-slug="${e.slug}">Ver estación →</button>` +
+      `<button type="button" class="ver-estacion" data-slug="${e.slug}">Ver estación</button>` +
       `<button type="button" class="copiar-enlace" ` +
       `data-enlace="${urlAbsoluta({ vista: "estacion", slug: e.slug })}">Copiar enlace</button>`,
     );
@@ -561,7 +618,7 @@ function popupRepresa(clave: string, estado: Estado | null): string {
         `suelta al río ${formatoCaudal(est.caudal)} · hace ` +
         `${redondearHoras(est.caudal_horas)}`);
       if (est.factor) {
-        filas.push(`${est.factor >= 20 ? "≥20" : est.factor.toFixed(1)}× su caudal medio`);
+        filas.push(`${textoFactor(est.factor)} su caudal medio`);
       }
     }
     const sg = estado?.salto_grande;
@@ -600,8 +657,8 @@ function crearCapaRepresas(map: maplibregl.Map, estado: Estado | null): void {
   const c = document.createElement("canvas");
   c.width = c.height = 32;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#16324a";
-  g.strokeStyle = "#cfe0ee";
+  g.fillStyle = PALETA.fondo;
+  g.strokeStyle = PALETA.blanco;
   g.lineWidth = 4;
   g.fillRect(6, 6, 20, 20);
   g.strokeRect(6, 6, 20, 20);
@@ -678,12 +735,13 @@ function miniGrafico(serie: { nivel?: SeriePuntos; caudal?: SeriePuntos }): stri
   return (
     `<div class="serie"><span class="q">${variable} · ${lapso} · ${rango}</span>` +
     `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-    `<polyline points="${linea}" fill="none" stroke="#6ea8d8" stroke-width="1.5"/>` +
-    `<circle cx="${x(tf).toFixed(1)}" cy="${y(vf).toFixed(1)}" r="2.2" fill="#7ef0d8"/>` +
+    `<polyline points="${linea}" fill="none" stroke="var(--hi)" stroke-width="1.5"/>` +
+    `<circle cx="${x(tf).toFixed(1)}" cy="${y(vf).toFixed(1)}" r="2.2" fill="var(--blanco)"/>` +
     `</svg></div>`
   );
 }
 
+map.on("mouseout", () => { tooltip.style.display = "none"; });
 map.on("mousemove", (e) => {
   const feats = map.queryRenderedFeatures(
     [[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]],
@@ -699,7 +757,7 @@ map.on("mousemove", (e) => {
     (Number(a.properties.DIS_AV_CMS) || 0) >= (Number(b.properties.DIS_AV_CMS) || 0) ? a : b,
   );
   map.getCanvas().style.cursor = "pointer";
-  mostrarTooltip(f, e.point.x, e.point.y);
+  mostrarTooltip(f, e.originalEvent.clientX, e.originalEvent.clientY);
   const codigo = f.properties.codigo5;
   map.setFilter(
     "rios-hover",
@@ -709,56 +767,173 @@ map.on("mousemove", (e) => {
   );
 });
 
-// Rampa divergente sobre ln(factor); tramos sin medición fresca quedan
-// apagados en vez de fingir un valor.
-const COLOR_ANOMALIA: ExpressionSpecification = [
-  "case",
-  ["!", ["has", "factor"]],
-  "#2c4257",
-  ["interpolate", ["linear"], ["ln", ["get", "factor"]],
-    -1.2, "#e0a45c",
-    0, "#8fb0c8",
-    1.2, "#7ef0d8"],
-];
+type Vista = "anomalia" | "caudal";
 
-function setupVistaAnomalia(map: maplibregl.Map, flow: FlowLayer): void {
-  document.getElementById("vista-switch")!.style.display = "flex";
-  const btnCaudal = document.getElementById("vista-caudal")!;
-  const btnAnomalia = document.getElementById("vista-anomalia")!;
-  const legCaudal = document.getElementById("leyenda-caudal")!;
-  const legAnomalia = document.getElementById("leyenda-anomalia")!;
+function setupVista(map: maplibregl.Map, flow: FlowLayer): (vista: Vista) => void {
+  document.getElementById("vista-switch")!.hidden = false;
+  const botones: Record<Vista, HTMLElement> = {
+    anomalia: document.getElementById("vista-anomalia")!,
+    caudal: document.getElementById("vista-caudal")!,
+  };
+  let actual: Vista | null = null;
 
-  function activar(anomalia: boolean): void {
+  function activar(vista: Vista): void {
+    if (vista === actual) return;
+    actual = vista;
+    const anomalia = vista === "anomalia";
     map.setPaintProperty("rios", "line-color", anomalia ? COLOR_ANOMALIA : COLOR_CAUDAL);
+    map.setPaintProperty("rios", "line-width", anomalia ? ANCHO_ANOMALIA : ANCHO_CAUDAL);
     map.setPaintProperty("rios-glow", "line-opacity", anomalia ? 0 : OPACIDAD_GLOW);
     flow.setVisible(!anomalia);
-    btnCaudal.classList.toggle("sel", !anomalia);
-    btnAnomalia.classList.toggle("sel", anomalia);
-    legCaudal.style.display = anomalia ? "none" : "block";
-    legAnomalia.style.display = anomalia ? "block" : "none";
-    const titulo = document.getElementById("leyenda-titulo");
-    if (titulo) titulo.textContent = anomalia ? "Respecto a lo habitual" : "Caudal de referencia";
+    botones.anomalia.setAttribute("aria-pressed", String(anomalia));
+    botones.caudal.setAttribute("aria-pressed", String(!anomalia));
+    document.getElementById("leyenda-anomalia")!.hidden = !anomalia;
+    document.getElementById("leyenda-caudal")!.hidden = anomalia;
   }
-  btnCaudal.addEventListener("click", () => activar(false));
-  btnAnomalia.addEventListener("click", () => activar(true));
+  activar("anomalia");
+  return activar;
+}
+
+/** Círculo por curso medido, con radio según cuánto se aparta de su media. */
+function crearCapaCursos(map: maplibregl.Map): void {
+  map.addSource("cursos", {
+    type: "geojson",
+    promoteId: "curso",
+    data: { type: "FeatureCollection", features: [] },
+  });
+  const elegido: ExpressionSpecification = ["boolean", ["feature-state", "atenuado"], false];
+  map.addLayer({
+    id: "cursos",
+    type: "circle",
+    source: "cursos",
+    paint: {
+      "circle-radius": ["+", 6, ["*", 5, ["abs", ["log2", ["get", "factor"]]]]],
+      "circle-color": colorPorFactor(["get", "factor"]),
+      "circle-opacity": ["case", elegido, 0.2, 0.62],
+      "circle-stroke-color": PALETA.blanco,
+      "circle-stroke-width": 1.5,
+      "circle-stroke-opacity": ["case", elegido, 0.35, 1],
+    },
+  });
+  map.addLayer({
+    id: "cursos-valor",
+    type: "symbol",
+    source: "cursos",
+    layout: {
+      "text-field": ["get", "rotulo"],
+      "text-font": ["Open Sans Semibold"],
+      "text-size": 14,
+      "text-variable-anchor": ["left", "right", "top", "bottom"],
+      "text-radial-offset": ["+", 0.7, ["*", 0.36, ["abs", ["log2", ["get", "factor"]]]]],
+      "symbol-sort-key": ["*", -1, ["abs", ["log2", ["get", "factor"]]]],
+    },
+    paint: {
+      "text-color": PALETA.blanco,
+      "text-halo-color": PALETA.tierra,
+      "text-halo-width": 1.6,
+      "text-opacity": ["case", elegido, 0.35, 1],
+    },
+  });
+}
+
+function setupPortada(opts: {
+  map: maplibregl.Map;
+  resumen: ResumenDiario;
+  vigente: boolean;
+  alMostrarPasado: () => void;
+  alElegirEstacion: (nombre: string, donde: maplibregl.LngLat) => void;
+}): void {
+  const { map, resumen, vigente } = opts;
+  const [primera] = Object.keys(resumen.dias);
+  let cursos: Record<string, FactorDiario> = {};
+  let conEstado: string[] = [];
+  let elegido: string | null = null;
+  crearCapaCursos(map);
+
+  function marcar(): void {
+    for (const curso of Object.keys(cursos)) {
+      map.setFeatureState({ source: "cursos", id: curso },
+        { atenuado: elegido != null && curso !== elegido });
+    }
+    map.setFilter("rios-elegido", ["==", ["get", "nombre"], elegido ?? ""]);
+    pintarRanking(cursos, elegido);
+  }
+
+  function elegir(curso: string | null): void {
+    elegido = curso === elegido ? null : curso;
+    marcar();
+  }
+
+  function mostrar(fecha: string, esUltimo: boolean): void {
+    const dia = resumen.dias[fecha];
+    const esPresente = vigente && esUltimo;
+    cursos = dia?.cursos ?? {};
+    diaPasado = esPresente ? null : { fecha, cursos };
+
+    for (const curso of conEstado) map.removeFeatureState({ source: "red", id: curso });
+    conEstado = Object.keys(cursos);
+    for (const curso of conEstado) {
+      map.setFeatureState({ source: "red", id: curso }, { factor: cursos[curso].factor });
+    }
+    (map.getSource("cursos") as GeoJSONSource).setData({
+      type: "FeatureCollection",
+      features: Object.entries(cursos)
+        .filter(([, f]) => resumen.estaciones[f.estacion])
+        .map(([curso, f]) => {
+          const { lat, lon } = resumen.estaciones[f.estacion];
+          return {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [lon, lat] },
+            properties: { curso, factor: f.factor, rotulo: textoFactor(f.factor), estacion: f.estacion },
+          };
+        }),
+    });
+
+    if (!esPresente) opts.alMostrarPasado();
+    fijarPresente(map, esPresente);
+    if (map.getLayer("estaciones")) {
+      map.setLayoutProperty("estaciones", "visibility", esPresente ? "visible" : "none");
+    }
+    document.getElementById("fecha")!.textContent = fechaLarga(fecha) + (dia ? "" : ", sin datos");
+    pintarTitular({
+      fecha, cursos: dia ? cursos : null, esPresente,
+      inicio: { fecha: primera, cursos: resumen.dias[primera].cursos },
+    });
+    marcar();
+  }
+
+  const linea = setupLineaTiempo({
+    resumen,
+    rotuloFinal: vigente ? "ahora" : "último registro",
+    alCambiar: mostrar,
+  });
+  document.getElementById("vista-caudal")!.addEventListener("click", linea.irAlFinal);
+  document.getElementById("ranking")!.addEventListener("click", (ev) => {
+    const boton = (ev.target as HTMLElement).closest<HTMLElement>("[data-curso]");
+    if (boton) elegir(boton.dataset.curso!);
+  });
+  map.on("click", "cursos", (ev) => {
+    const p = ev.features?.[0]?.properties;
+    if (!p) return;
+    if (p.curso !== elegido) elegir(p.curso);
+    if (!diaPasado) opts.alElegirEstacion(p.estacion, ev.lngLat);
+  });
 }
 
 map.on("load", async () => {
-  const [fc, estadoCargado] = await Promise.all([
+  const [fc, estadoCargado, resumen] = await Promise.all([
     fetch(`${BASE}data/red_uy.geojson`).then((r) => r.json()),
     cargarEstado(`${BASE}data/estado_actual.json`),
+    cargarResumenDiario(`${BASE}data/resumen_diario.json`),
   ]);
 
   document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
 
-  const estadoEl = document.getElementById("titulo-estado")!;
   const vigente = estadoCargado ? estadoVigente(estadoCargado) : false;
   const estado = vigente ? estadoCargado : null;
+  pintarSello(estadoCargado);
   if (estado) {
-    const problemas = fuentesConProblemas(estado);
-    const incidenciasQc = estado.control_calidad?.incidencias ?? [];
-
-    const tocados = aplicarFactores(fc, estado);
+    aplicarFactores(fc, estado);
     (map.getSource("red") as GeoJSONSource).setData(fc);
 
     map.addSource("estaciones", {
@@ -775,19 +950,19 @@ map.on("load", async () => {
         // distingue por relleno y opacidad para no leerse como «precaución».
         "circle-color": [
           "case",
-          ["==", ["get", "qc_estado"], "rechazado"], "#ff4d4d",
-          ["==", ["get", "qc_estado"], "dudoso"], "#e8c95a",
-          ["step", ["get", "frescura"], "#cfe0ee", 24, "#16324a"],
+          ["==", ["get", "qc_estado"], "rechazado"], PALETA.alerta,
+          ["==", ["get", "qc_estado"], "dudoso"], PALETA.aviso,
+          ["step", ["get", "frescura"], PALETA.texto, 24, PALETA.tierra],
         ],
         "circle-stroke-opacity": ["step", ["get", "frescura"], 1, 24, 0.75],
-        "circle-stroke-color": ["step", ["get", "frescura"], "#0b141d", 24, "#8fa8bd"],
+        "circle-stroke-color": ["step", ["get", "frescura"], PALETA.fondo, 24, PALETA.texto],
         "circle-stroke-width": ["step", ["get", "frescura"], 1, 24, 1.4],
         "circle-opacity": 0.9,
       },
     });
     map.on("click", "estaciones", (ev) => {
       // si hay una represa bajo el cursor, gana su popup
-      if (map.queryRenderedFeatures(ev.point, { layers: ["represas"] }).length) return;
+      if (map.queryRenderedFeatures(ev.point, { layers: ["represas", "cursos"] }).length) return;
       const f = ev.features?.[0];
       if (!f) return;
       void abrirPopupEstacion(ev.lngLat, f.properties as unknown as EstacionPopup);
@@ -796,53 +971,27 @@ map.on("load", async () => {
       map.getCanvas().style.cursor = "pointer";
     });
 
-    const fecha = new Date(estado.generado);
-    const factores = Object.values(estado.factores_curso);
-    const observados = factores.filter((f) => f.insumo_clasificacion === "observado").length;
-    const pronosticados = factores.filter((f) => f.insumo_clasificacion === "pronosticado").length;
-    const mezcla = [
-      observados ? `${observados} desde observación` : "",
-      pronosticados ? `${pronosticados} desde pronóstico` : "",
-    ].filter(Boolean).join("; ");
-    const caidas = problemas.map((k) => NOMBRE_FUENTE[k] ?? k).join(", ");
-    const mensajeQc = incidenciasQc.length
-      ? `QC: ${incidenciasQc.length} observación${incidenciasQc.length > 1 ? "es" : ""} ` +
-        `${incidenciasQc.length > 1 ? "dudosas/rechazadas" : "dudosa o rechazada"}. `
-      : "";
-    const diagnostico = document.getElementById("diagnostico");
-    if (diagnostico) {
-      diagnostico.textContent =
-        `${problemas.length ? `Sin dato apto de ${caidas}. ` : ""}` +
-        mensajeQc +
-        `${tocados} tramos con escala estimada (${mezcla || "sin insumos aptos"}) · ` +
-        `generado ${fecha.toLocaleString("es-UY", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}`;
-    }
-  } else if (estadoCargado) {
-    const fecha = new Date(estadoCargado.generado);
-    const horas = antiguedadEstadoHoras(estadoCargado);
-    estadoEl.textContent =
-      `Estado sin actualizar${horas == null ? "" : ` desde hace ${redondearHoras(horas)}`}` +
-      ` (${fecha.toLocaleString("es-UY")}). Se muestra solo la climatología; ` +
-      `no se evalúa inundación actual.`;
-    estadoEl.className = "advertencia";
-  } else {
-    estadoEl.textContent =
-      "Sin archivo de estado disponible. Se muestra solo la climatología; no se evalúa inundación actual.";
-    estadoEl.className = "advertencia";
   }
 
   const flow = new FlowLayer(fc);
   map.addLayer(flow, "rios-hover");
   crearCapaRepresas(map, estado);
+  map.addLayer({
+    id: "rios-elegido",
+    type: "line",
+    source: "red",
+    layout: { "line-cap": "round", "line-join": "round" },
+    filter: ["==", ["get", "nombre"], ""],
+    paint: { "line-color": PALETA.blanco, "line-width": ANCHO_ANOMALIA },
+  });
   setupCreciente(map, BASE, estadoCargado ?? undefined, vigente);
   if (estadoCargado) {
     const filas = filasEstaciones(estadoCargado);
-    const resumen = document.getElementById("resumen");
-    if (resumen) pintarResumen(resumen, estadoCargado, filas);
     const indice = construirIndice(filas);
     const porSlug = new Map(filas.map((f) => [f.slug, f]));
 
     const panel = document.getElementById("estacion")!;
+    const consola = document.getElementById("consola")!;
     let slugAbierto: string | null = null;
     // El catálogo alimenta el bloque de procedencia; llega diferido porque solo
     // hace falta al abrir una estación.
@@ -854,7 +1003,6 @@ map.on("load", async () => {
       map.flyTo({
         center: [fila.lon, fila.lat],
         zoom: Math.max(map.getZoom(), 9),
-        padding: { left: panel.offsetWidth, top: 0, right: 0, bottom: 0 },
       });
       catalogo ??= fetch(`${BASE}data/datapackage.json`)
         .then((r) => (r.ok ? r.json() : null))
@@ -863,6 +1011,7 @@ map.on("load", async () => {
         .then(([series, cat]) => {
           if (slugAbierto !== fila.slug) return;
           panel.hidden = false;
+          consola.classList.add("con-estacion");
           montarPanelEstacion({
             contenedor: panel,
             fila,
@@ -877,6 +1026,7 @@ map.on("load", async () => {
     const ocultarPanel = () => {
       slugAbierto = null;
       panel.hidden = true;
+      consola.classList.remove("con-estacion");
       panel.innerHTML = "";
     };
 
@@ -927,7 +1077,30 @@ map.on("load", async () => {
     const inicial = interpretar();
     if (inicial.vista === "estacion") enrutador.sustituir(inicial);
   }
-  if (estado) setupVistaAnomalia(map, flow);
+  if (estado) pintarQueMirar(estado);
+  if (resumen) {
+    const activarVista = setupVista(map, flow);
+    // La vista de caudal usa el estado vigente: no existe para otros días.
+    const btnCaudal = document.getElementById("vista-caudal") as HTMLButtonElement;
+    btnCaudal.disabled = !estado;
+    setupPortada({
+      map,
+      resumen,
+      vigente,
+      alMostrarPasado: () => activarVista("anomalia"),
+      alElegirEstacion: (nombre, donde) => {
+        const fila = filasEstaciones(estado!).find((f) => f.nombre === nombre);
+        if (fila) void abrirPopupEstacion(donde, popupDesdeFila(fila));
+      },
+    });
+    btnCaudal.addEventListener("click", () => activarVista("caudal"));
+    document.getElementById("vista-anomalia")!.addEventListener("click", () => activarVista("anomalia"));
+  } else {
+    document.getElementById("tiempo")!.hidden = true;
+    document.getElementById("titular")!.textContent = "No se pudo cargar la situación de los ríos";
+    document.getElementById("subtitulo")!.textContent =
+      "Recargá la página para reintentar. El mapa muestra los caudales medios de referencia.";
+  }
 
   let frames = 0;
   let last = performance.now();
