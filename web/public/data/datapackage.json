@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2026-12-31T23:37:29Z",
+  "created": "2027-01-01T06:53:45Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -385,7 +385,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 5320,
-      "hash": "sha256:8ff8d5bdee550686731a02d015d5928f8592c895999c662efe6538273a400305",
+      "hash": "sha256:152b4c91c28bc455291063d3081e3a894cd65387a231b7cc76854e22352da263",
       "title": "Personas desplazadas según los informes de situación de SINAE",
       "description": "Totales nacionales y por departamento de personas desplazadas, evacuadas y autoevacuadas, con el enlace a cada informe oficial.",
       "sources": [
@@ -579,7 +579,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 164071,
-      "hash": "sha256:e00b3b921e1fbfce833bf2ad42ec6db0ab84cb48db6b7ecd63ba098cab818283",
+      "hash": "sha256:eb03f149fcea1455dbad905a703419c546f90cd881df194262514dc8e6c30744",
       "title": "Índice de búsqueda de entidades",
       "description": "Estaciones, cursos, localidades, departamentos y represas con su nombre y dónde encuadrarlos en el mapa. Sirve para navegar, no para analizar: no contiene mediciones.",
       "sources": [
@@ -1136,8 +1136,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 134299,
-      "hash": "sha256:e088ac68440f014a9220f20ad8aa6873f0634ce1bd226b61d8bcc17041521d3a",
+      "bytes": 134532,
+      "hash": "sha256:23e2ad42c37b58d2c1b56fbf8e62e1c9a17cd4c505d86bc4e2c05c169c4f8c95",
       "title": "Estado hídrico consolidado",
       "description": "Últimas observaciones, pronóstico UTE, estimaciones visuales, frescura, QC y cobertura de activación.",
       "sources": [
@@ -1309,12 +1309,12 @@
       "qc_version": "1.0.0",
       "temporal": {
         "start": "1969-04-30T07:00:00Z",
-        "end": "2026-12-31T23:30:00Z",
+        "end": "2027-01-01T06:50:00Z",
         "scope": "fechas de medición publicadas, incluidas vencidas o rechazadas"
       },
       "usable_temporal": {
-        "start": "2026-12-30T00:00:00Z",
-        "end": "2026-12-31T23:30:00Z",
+        "start": "2026-12-30T12:00:00Z",
+        "end": "2027-01-01T06:50:00Z",
         "scope": "mediciones aptas para derivados según QC al generar el snapshot"
       },
       "forecast_temporal": {
@@ -1879,8 +1879,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 62552,
-      "hash": "sha256:a70e742fc92f914adca546b51b7a02c2b3d41c22314861ae44f8cd1791cb5138",
+      "bytes": 62432,
+      "hash": "sha256:3454fd5ad964de74e3215d8d31d7767cf08475fce4de31a6d29cb4d9e640b574",
       "title": "Resumen diario de caudal por curso",
       "description": "Para cada día local, el caudal de cada curso con medición vigente expresado como múltiplo de su caudal medio, según el último snapshot publicado ese día.",
       "sources": [
@@ -1966,8 +1966,8 @@
       },
       "record_count": 37,
       "temporal": {
-        "start": "2026-11-17",
-        "end": "2026-12-31"
+        "start": "2026-11-18",
+        "end": "2027-01-01"
       }
     },
     {
@@ -1976,8 +1976,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 61580,
-      "hash": "sha256:82dab51bc964059e4c3ae180832e53a2aee9ed02989761410117a3c6c0ef682a",
+      "bytes": 60971,
+      "hash": "sha256:9e43cf1f4329def7c50e15fd94ae30ae5d13374425cf513480bcdbaee044d82d",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -2043,8 +2043,8 @@
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-17T00:00:00Z",
-        "end": "2026-12-31T23:30:00Z"
+        "start": "2026-11-17T08:00:00Z",
+        "end": "2027-01-01T06:50:00Z"
       }
     },
     {
