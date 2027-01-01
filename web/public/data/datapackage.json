@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2027-01-01T16:42:10Z",
+  "created": "2027-01-01T23:37:01Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -384,8 +384,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 5320,
-      "hash": "sha256:015b7d5146c208f5d41dea009f384679d5dbb45bc8bf93767abd23335e4de200",
+      "bytes": 6096,
+      "hash": "sha256:a6ad359b0423ed057ba3cac369162fadc913de826cbcbcf345c063162f453968",
       "title": "Personas desplazadas según los informes de situación de SINAE",
       "description": "Totales nacionales y por departamento de personas desplazadas, evacuadas y autoevacuadas, con el enlace a cada informe oficial.",
       "sources": [
@@ -446,10 +446,10 @@
           }
         ]
       },
-      "record_count": 8,
+      "record_count": 9,
       "temporal": {
         "start": "2026-12-10T17:00:00-03:00",
-        "end": "2026-12-31T15:00:00-03:00"
+        "end": "2027-01-01T15:00:00-03:00"
       }
     },
     {
@@ -579,7 +579,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 164071,
-      "hash": "sha256:501656e2a742145b5d0e29884c8537288b380a01e3e8d5d63186fe7318ac55dd",
+      "hash": "sha256:bbe03aaf7af408ff414dce43c49eecac10f53c9e06fa6d3d9a379b129f5832af",
       "title": "Índice de búsqueda de entidades",
       "description": "Estaciones, cursos, localidades, departamentos y represas con su nombre y dónde encuadrarlos en el mapa. Sirve para navegar, no para analizar: no contiene mediciones.",
       "sources": [
@@ -1136,8 +1136,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 134733,
-      "hash": "sha256:fdaafa828402f2d6baa86f199b45d88487a6401170556520c30f2d446380b553",
+      "bytes": 134468,
+      "hash": "sha256:7e73133274cb57465129e91375ec4349b6dfc66c1f88dfcd0ba82196475e0b28",
       "title": "Estado hídrico consolidado",
       "description": "Últimas observaciones, pronóstico UTE, estimaciones visuales, frescura, QC y cobertura de activación.",
       "sources": [
@@ -1309,12 +1309,12 @@
       "qc_version": "1.0.0",
       "temporal": {
         "start": "1969-04-30T07:00:00Z",
-        "end": "2027-01-01T16:40:00Z",
+        "end": "2027-01-01T23:30:00Z",
         "scope": "fechas de medición publicadas, incluidas vencidas o rechazadas"
       },
       "usable_temporal": {
         "start": "2026-12-31T03:00:00Z",
-        "end": "2027-01-01T16:40:00Z",
+        "end": "2027-01-01T23:30:00Z",
         "scope": "mediciones aptas para derivados según QC al generar el snapshot"
       },
       "forecast_temporal": {
@@ -1880,7 +1880,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 62578,
-      "hash": "sha256:fc2b09e6971c0e89638a8d80afadc10ac94eefbc628af25b7dc2fd4cb82d1160",
+      "hash": "sha256:62b805ce504b93ab086b1e4c058ca84fc9935b5b49f7d43f1cad28a8b9d5c0c6",
       "title": "Resumen diario de caudal por curso",
       "description": "Para cada día local, el caudal de cada curso con medición vigente expresado como múltiplo de su caudal medio, según el último snapshot publicado ese día.",
       "sources": [
@@ -1976,8 +1976,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 61176,
-      "hash": "sha256:b113d70b96284ef5b0f03a2c769fdae318c8117fff7e88e00110c6b28f2eda4d",
+      "bytes": 61367,
+      "hash": "sha256:3c1202f1f084f04cc9bd5cb65e9437b723056a2f2790d6dbd9e2c05eaab88eb5",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -2043,8 +2043,8 @@
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-17T18:00:00Z",
-        "end": "2027-01-01T16:40:00Z"
+        "start": "2026-11-18T00:00:00Z",
+        "end": "2027-01-01T23:30:00Z"
       }
     },
     {
