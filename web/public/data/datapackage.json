@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2027-01-02T13:43:08Z",
+  "created": "2027-01-02T19:27:28Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -384,8 +384,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 6096,
-      "hash": "sha256:37dcdf23d0a704e57078992afb1e53c04b9d173baef3ec3924e40b127d714c8c",
+      "bytes": 6877,
+      "hash": "sha256:3131d8bdb9b57da244add3065ab40d3f00a4bea68c9dc8d4f5f46e278e290596",
       "title": "Personas desplazadas según los informes de situación de SINAE",
       "description": "Totales nacionales y por departamento de personas desplazadas, evacuadas y autoevacuadas, con el enlace a cada informe oficial.",
       "sources": [
@@ -446,10 +446,10 @@
           }
         ]
       },
-      "record_count": 9,
+      "record_count": 10,
       "temporal": {
         "start": "2026-12-10T17:00:00-03:00",
-        "end": "2027-01-01T15:00:00-03:00"
+        "end": "2027-01-02T16:00:00-03:00"
       }
     },
     {
@@ -579,7 +579,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 164071,
-      "hash": "sha256:00da10cee145f1828075b456c5612ad164eb02d6db97c38bff62c0a0d4c3d841",
+      "hash": "sha256:3d4ea66a94c88256973cee212629ebf0156f4015bc1aef123080451d0d56f33b",
       "title": "Índice de búsqueda de entidades",
       "description": "Estaciones, cursos, localidades, departamentos y represas con su nombre y dónde encuadrarlos en el mapa. Sirve para navegar, no para analizar: no contiene mediciones.",
       "sources": [
@@ -1136,8 +1136,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 134490,
-      "hash": "sha256:9c5ad1684fdee4e4f81b506faa48bd0f2c4f1ff2d6be19867991a3cbd20426fc",
+      "bytes": 134696,
+      "hash": "sha256:57f5a371fc7cd767ddd68bb62ef49b92c944f9b2b39a2846ad1e7d5235a03707",
       "title": "Estado hídrico consolidado",
       "description": "Últimas observaciones, pronóstico UTE, estimaciones visuales, frescura, QC y cobertura de activación.",
       "sources": [
@@ -1309,17 +1309,17 @@
       "qc_version": "1.0.0",
       "temporal": {
         "start": "1969-04-30T07:00:00Z",
-        "end": "2027-01-02T13:40:00Z",
+        "end": "2027-01-02T19:25:00Z",
         "scope": "fechas de medición publicadas, incluidas vencidas o rechazadas"
       },
       "usable_temporal": {
         "start": "2027-01-01T00:00:00Z",
-        "end": "2027-01-02T13:40:00Z",
+        "end": "2027-01-02T19:25:00Z",
         "scope": "mediciones aptas para derivados según QC al generar el snapshot"
       },
       "forecast_temporal": {
-        "start": "2027-01-01T00:00:00Z",
-        "end": "2027-01-08T00:00:00Z",
+        "start": "2027-01-02T00:00:00Z",
+        "end": "2027-01-09T00:00:00Z",
         "horizon_days": 7,
         "probability": null,
         "uncertainty": "no publicada por UTE"
@@ -1880,7 +1880,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 62300,
-      "hash": "sha256:4def126389fbcc1c1bb31bb689a82ec4d930b3fc0b9fefad0007b34f857c91a3",
+      "hash": "sha256:3e8fd8c85c9f101a77c4b1ebb1227b384ece2d8cde3a9cc12e8c7601302c6332",
       "title": "Resumen diario de caudal por curso",
       "description": "Para cada día local, el caudal de cada curso con medición vigente expresado como múltiplo de su caudal medio, según el último snapshot publicado ese día.",
       "sources": [
@@ -1976,8 +1976,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 60664,
-      "hash": "sha256:839e9d87dd01e31af8d73ae56077fe5992913b37fd814746c00fcd67f8e2ad71",
+      "bytes": 60580,
+      "hash": "sha256:927d224b5bbfc74cda1c47256d5919b1a3df84a40bcd7a63cd630419db568681",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -2043,8 +2043,8 @@
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-18T15:00:00Z",
-        "end": "2027-01-02T13:40:00Z"
+        "start": "2026-11-18T20:00:00Z",
+        "end": "2027-01-02T19:25:00Z"
       }
     },
     {
