@@ -13,7 +13,7 @@
     "inundación",
     "GeoJSON"
   ],
-  "created": "2027-01-01T23:37:01Z",
+  "created": "2027-01-02T06:13:54Z",
   "metadata_schema_version": 1,
   "licenses": [
     {
@@ -385,7 +385,7 @@
       "format": "json",
       "mediatype": "application/json",
       "bytes": 6096,
-      "hash": "sha256:a6ad359b0423ed057ba3cac369162fadc913de826cbcbcf345c063162f453968",
+      "hash": "sha256:daf808d3bcb7ce220bd8bf40ac4146b0a7c2c76b9fb67874383b5fab85b46766",
       "title": "Personas desplazadas según los informes de situación de SINAE",
       "description": "Totales nacionales y por departamento de personas desplazadas, evacuadas y autoevacuadas, con el enlace a cada informe oficial.",
       "sources": [
@@ -578,8 +578,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 164071,
-      "hash": "sha256:bbe03aaf7af408ff414dce43c49eecac10f53c9e06fa6d3d9a379b129f5832af",
+      "bytes": 163931,
+      "hash": "sha256:95b1c6559e28e6f82142639aa6d8e256eaea2f469e88070ea246a0893aea8a5f",
       "title": "Índice de búsqueda de entidades",
       "description": "Estaciones, cursos, localidades, departamentos y represas con su nombre y dónde encuadrarlos en el mapa. Sirve para navegar, no para analizar: no contiene mediciones.",
       "sources": [
@@ -1136,8 +1136,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 134468,
-      "hash": "sha256:7e73133274cb57465129e91375ec4349b6dfc66c1f88dfcd0ba82196475e0b28",
+      "bytes": 133211,
+      "hash": "sha256:cde5691f85af9ec5e8706b924455708ddf200daa57022165343c5a0a2da6f75b",
       "title": "Estado hídrico consolidado",
       "description": "Últimas observaciones, pronóstico UTE, estimaciones visuales, frescura, QC y cobertura de activación.",
       "sources": [
@@ -1304,17 +1304,17 @@
           }
         ]
       },
-      "record_count": 114,
+      "record_count": 113,
       "schema_version": 3,
       "qc_version": "1.0.0",
       "temporal": {
         "start": "1969-04-30T07:00:00Z",
-        "end": "2027-01-01T23:30:00Z",
+        "end": "2027-01-02T06:10:00Z",
         "scope": "fechas de medición publicadas, incluidas vencidas o rechazadas"
       },
       "usable_temporal": {
-        "start": "2026-12-31T03:00:00Z",
-        "end": "2027-01-01T23:30:00Z",
+        "start": "2026-12-31T12:00:00Z",
+        "end": "2027-01-02T06:10:00Z",
         "scope": "mediciones aptas para derivados según QC al generar el snapshot"
       },
       "forecast_temporal": {
@@ -1879,8 +1879,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 62578,
-      "hash": "sha256:62b805ce504b93ab086b1e4c058ca84fc9935b5b49f7d43f1cad28a8b9d5c0c6",
+      "bytes": 62156,
+      "hash": "sha256:20e4ea37b43ffc1d8fb98a81051b4b603c59e3cc644d398fbc4bb14ed774ae93",
       "title": "Resumen diario de caudal por curso",
       "description": "Para cada día local, el caudal de cada curso con medición vigente expresado como múltiplo de su caudal medio, según el último snapshot publicado ese día.",
       "sources": [
@@ -1966,8 +1966,8 @@
       },
       "record_count": 37,
       "temporal": {
-        "start": "2026-11-18",
-        "end": "2027-01-01"
+        "start": "2026-11-19",
+        "end": "2027-01-02"
       }
     },
     {
@@ -1976,8 +1976,8 @@
       "profile": "data-resource",
       "format": "json",
       "mediatype": "application/json",
-      "bytes": 61367,
-      "hash": "sha256:3c1202f1f084f04cc9bd5cb65e9437b723056a2f2790d6dbd9e2c05eaab88eb5",
+      "bytes": 60866,
+      "hash": "sha256:8c43a72acc05231baf6fc77852285d2277b6baed48e45d7e7e23cadb358256aa",
       "title": "Series recientes reconstruidas desde snapshots",
       "description": "Niveles y caudales deduplicados por fecha de observación a partir del archivo histórico de Cauce.",
       "sources": [
@@ -2043,8 +2043,8 @@
       "window_days": 45,
       "qc_version": "1.0.0",
       "temporal": {
-        "start": "2026-11-18T00:00:00Z",
-        "end": "2027-01-01T23:30:00Z"
+        "start": "2026-11-18T06:15:00Z",
+        "end": "2027-01-02T06:10:00Z"
       }
     },
     {
